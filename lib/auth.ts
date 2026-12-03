@@ -9,17 +9,30 @@ import { createAuthMiddleware, APIError } from "better-auth/api";
 export const auth = betterAuth({
   database: mongodbAdapter(db as unknown as Db),
 
-  trustedOrigins: [
-    "https://drinkorake.com",
-    "https://www.drinkorake.com",
-    "https://orake.in",
-    "https://www.orake.in",
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    ...(process.env.BETTER_AUTH_URL ? [process.env.BETTER_AUTH_URL.trim()] : []),
-    ...(process.env.NEXT_PUBLIC_APP_URL ? [process.env.NEXT_PUBLIC_APP_URL.trim()] : []),
-    ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL.trim()}`] : []),
-  ],
+  trustedOrigins: Array.from(
+    new Set(
+      [
+        process.env.BETTER_AUTH_URL?.trim(),
+        process.env.NEXT_PUBLIC_APP_URL?.trim(),
+        process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL.trim()}` : undefined,
+      ]
+        .filter((url): url is string => Boolean(url))
+        .flatMap((url) => {
+          try {
+            const parsed = new URL(url);
+            const origins = [parsed.origin];
+            if (parsed.hostname.startsWith("www.")) {
+              origins.push(`${parsed.protocol}//${parsed.hostname.slice(4)}${parsed.port ? `:${parsed.port}` : ""}`);
+            } else if (!["localhost", "127.0.0.1"].includes(parsed.hostname)) {
+              origins.push(`${parsed.protocol}//www.${parsed.hostname}${parsed.port ? `:${parsed.port}` : ""}`);
+            }
+            return origins;
+          } catch {
+            return [];
+          }
+        })
+    )
+  ),
 
   // ─── AUTH HOOKS ───
 	hooks: {
