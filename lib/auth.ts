@@ -9,80 +9,54 @@ import { createAuthMiddleware, APIError } from "better-auth/api";
 export const auth = betterAuth({
   database: mongodbAdapter(db as unknown as Db),
 
-  emailAndPassword: {
-    enabled: true,
-    requireEmailVerification: true,
-    autoSignIn:true
-  },
+  trustedOrigins: [
+    "https://drinkorake.com",
+    "https://www.drinkorake.com",
+    "https://orake.in",
+    "https://www.orake.in",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    ...(process.env.BETTER_AUTH_URL ? [process.env.BETTER_AUTH_URL.trim()] : []),
+    ...(process.env.NEXT_PUBLIC_APP_URL ? [process.env.NEXT_PUBLIC_APP_URL.trim()] : []),
+    ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL.trim()}`] : []),
+  ],
 
-  emailVerification: {
-    autoSignInAfterVerification: true,
-  },
-// ─── AUTH HOOKS ───
+  // ─── AUTH HOOKS ───
 	hooks: {
 		before: createAuthMiddleware(async (ctx) => {
 			const email = ctx.body?.email;
 			if (!email || typeof email !== "string") return;
 
-			// 1. Sign-up duplicate / deactivated check
-			if (ctx.path === "/sign-up/email") {
+			if (ctx.path === "/email-otp/send-verification-otp") {
+				const intent =
+					ctx.headers?.get("x-auth-intent") ||
+					ctx.request?.headers.get("x-auth-intent");
 				const existing = await ctx.context.internalAdapter.findUserByEmail(email);
-				if (existing) {
-					if ((existing.user as any)?.isDelete) {
-						throw new APIError("FORBIDDEN", {
-							message: "This account has been deactivated. Please contact support.",
-						});
-					}
-					throw new APIError("UNPROCESSABLE_ENTITY", {
-						message: "Email already registered",
+
+				if ((existing?.user as any)?.isDelete) {
+					throw new APIError("FORBIDDEN", {
+						message: "Your account has been deactivated. Please contact support.",
 					});
 				}
-			}
 
-			// 2. Sign-in validation: missing account, deactivated account, or Google-only account
-			if (ctx.path === "/sign-in/email") {
-				const existing = await ctx.context.internalAdapter.findUserByEmail(email, {
-					includeAccounts: true,
-				});
-				if (!existing) {
-					throw new APIError("UNAUTHORIZED", {
+				if (intent === "login" && !existing) {
+					throw new APIError("NOT_FOUND", {
 						message: "No account found with this email address. Please sign up first.",
 					});
 				}
-				if ((existing.user as any)?.isDelete) {
-					throw new APIError("FORBIDDEN", {
-						message: "Your account has been deactivated. Please contact support.",
-					});
-				}
-				const accounts = existing.accounts ?? [];
-				const hasCredential = accounts.some((acc: any) => acc.providerId === "credential");
-				if (accounts.length > 0 && !hasCredential) {
-					throw new APIError("BAD_REQUEST", {
-						message: "This email is registered with Google Sign-In. Please continue with Google.",
+
+				if (intent === "signup" && existing) {
+					throw new APIError("UNPROCESSABLE_ENTITY", {
+						message: "Email already registered. Please sign in instead.",
 					});
 				}
 			}
 
-			// 3. Forgot-password OTP checks
-			if (ctx.path === "/email-otp/send-verification-otp" && ctx.body?.type === "forget-password") {
-				const existing = await ctx.context.internalAdapter.findUserByEmail(email, {
-					includeAccounts: true,
-				});
-				if (!existing) {
-					throw new APIError("NOT_FOUND", {
-						message: "No account found with this email address.",
-					});
-				}
-				if ((existing.user as any)?.isDelete) {
+			if (ctx.path === "/sign-in/email-otp") {
+				const existing = await ctx.context.internalAdapter.findUserByEmail(email);
+				if ((existing?.user as any)?.isDelete) {
 					throw new APIError("FORBIDDEN", {
 						message: "Your account has been deactivated. Please contact support.",
-					});
-				}
-				const accounts = existing.accounts ?? [];
-				const hasCredential = accounts.some((acc: any) => acc.providerId === "credential");
-				if (accounts.length > 0 && !hasCredential) {
-					throw new APIError("BAD_REQUEST", {
-						message: "This account uses Google Sign-In and does not have a password to reset.",
 					});
 				}
 			}
@@ -91,14 +65,10 @@ export const auth = betterAuth({
   plugins: [
     emailOTP({
       otpLength: 4,
-      sendVerificationOnSignUp: true,
-      overrideDefaultEmailVerification: true,
       async sendVerificationOTP({ email, otp, type }) {
-        if (type === "email-verification") {
-          await sendOTPEmail(email, otp);
-        } else if (type === "forget-password") {
-          await sendOTPEmail(email, otp, "Password Reset");
-        } 
+        if (type === "sign-in" || type === "email-verification") {
+          await sendOTPEmail(email, otp, type === "sign-in" ? "Sign-In" : "Verification");
+        }
       },
     }),
   ],

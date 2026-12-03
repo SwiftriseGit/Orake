@@ -14,7 +14,7 @@ import { useGuestWishlistStore } from "@/store/useGuestWishlistStore";
 export default function VerifyOTPForm() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { otpEmail, closeAuthModal } = useAuthStore();
+  const { otpEmail, otpSignupData, setOtpSignupData, closeAuthModal } = useAuthStore();
   const email = otpEmail || searchParams.get("email") || "";
 
   const [otp, setOtp] = useState(["", "", "", ""]);
@@ -73,14 +73,26 @@ export default function VerifyOTPForm() {
 
     setLoading(true);
     try {
-      const { data, error } = await authClient.emailOtp.verifyEmail({
-        email,
-        otp: otpString,
-      });
+      const isSignup = Boolean(otpSignupData && otpSignupData.email === email);
+      const { error } = await authClient.signIn.emailOtp(
+        isSignup && otpSignupData
+          ? {
+              email,
+              otp: otpString,
+              name: otpSignupData.name,
+              phone: otpSignupData.phone,
+            }
+          : {
+              email,
+              otp: otpString,
+            }
+      );
 
       if (error) {
         toast.error(getAuthErrorMessage(error, "Invalid verification code. Please try again."));
       } else {
+        setOtpSignupData(null);
+
         // Sync guest data → user account (wishlist + cart), non-blocking
         try {
           const guestSlugs = useGuestWishlistStore.getState().getSlugs();
@@ -93,9 +105,10 @@ export default function VerifyOTPForm() {
           console.error("Guest sync failed after verification:", syncErr);
         }
 
-        toast.success("Email verified! Signing you in...");
+        toast.success(isSignup ? "Account created! Welcome to Orake!" : "Welcome back!");
         closeAuthModal();
-        router.push("/");
+        const redirectUrl = new URLSearchParams(window.location.search).get("redirect");
+        router.push(redirectUrl || "/");
         router.refresh();
       }
     } catch (error) {
@@ -112,7 +125,7 @@ export default function VerifyOTPForm() {
     try {
       const { error } = await authClient.emailOtp.sendVerificationOtp({
         email,
-        type: "email-verification",
+        type: "sign-in",
       });
 
       if (error) {

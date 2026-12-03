@@ -6,7 +6,7 @@ export const authClient = createAuthClient({
   baseURL:
     typeof window !== "undefined"
       ? window.location.origin
-      : process.env.NEXT_PUBLIC_APP_URL,
+      : process.env.NEXT_PUBLIC_APP_URL?.trim(),
   plugins: [
     emailOTPClient(),
     inferAdditionalFields<typeof auth>(),
@@ -14,8 +14,6 @@ export const authClient = createAuthClient({
 });
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
-  INVALID_EMAIL_OR_PASSWORD: "Invalid email or password. Please check your credentials and try again.",
-  INVALID_PASSWORD: "Incorrect password. Please try again.",
   EMAIL_NOT_VERIFIED: "Please verify your email address before signing in.",
   USER_NOT_FOUND: "No account found with this email address.",
   USER_ALREADY_EXISTS: "An account with this email already exists.",
@@ -24,9 +22,6 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   OTP_EXPIRED: "Your verification code has expired. Please request a new one.",
   TOO_MANY_ATTEMPTS: "Too many failed attempts. Please request a new code.",
   TOO_MANY_REQUESTS: "Too many attempts. Please wait a moment before trying again.",
-  CREDENTIAL_ACCOUNT_NOT_FOUND: "This account uses Google Sign-In. Please continue with Google.",
-  PASSWORD_TOO_SHORT: "Password is too short. Please use at least 8 characters.",
-  PASSWORD_TOO_LONG: "Password is too long.",
   INVALID_EMAIL: "Please enter a valid email address.",
   FAILED_TO_CREATE_USER: "Could not create your account. Please try again.",
 };

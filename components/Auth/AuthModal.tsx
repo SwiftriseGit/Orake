@@ -5,7 +5,6 @@ import { X } from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
 import LoginForm from "./LoginForm";
 import SignupForm from "./SignupForm";
-import ForgotPasswordForm from "./ForgotPasswordForm";
 import VerifyOTPForm from "./VerifyOTPForm";
 import { AnimatePresence, motion } from "framer-motion";
 
@@ -29,8 +28,6 @@ export default function AuthModal() {
         return <LoginForm />;
       case "signup":
         return <SignupForm />;
-      case "forgot-password":
-        return <ForgotPasswordForm />;
       case "verify-otp":
         return <VerifyOTPForm />;
       default:

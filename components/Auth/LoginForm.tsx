@@ -1,113 +1,51 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Mail, Lock, Loader2 } from "lucide-react";
+import { Mail, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { useForm } from "react-hook-form"
-import type { loginFormType } from "@/types/loginFormType"
-import { loginFormSchema } from "@/types/loginFormType"
+import { useForm } from "react-hook-form";
+import type { loginFormType } from "@/types/loginFormType";
+import { loginFormSchema } from "@/types/loginFormType";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import { authClient, getAuthErrorMessage } from "@/lib/auth-client";
-import SlideToGoogle from "@/components/SlideToGoogle";
 import { useAuthStore } from "@/store/useAuthStore";
 import { titleFont, textFont } from "@/lib/fonts";
 
-
-import { syncGuestWishlist } from "@/actions/wishlist";
-import { syncGuestCartToUser } from "@/actions/cart";
-import { useGuestWishlistStore } from "@/store/useGuestWishlistStore";
-
-
 export default function LoginForm() {
-  const router = useRouter();
-  const [showPass, setShowPass] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
   const [formError, setFormError] = useState("");
-  const { setAuthModalView, closeAuthModal, setOtpEmail } = useAuthStore();
+  const { setAuthModalView, setOtpEmail, setOtpSignupData } = useAuthStore();
 
   const { register, handleSubmit, formState: { isSubmitting, errors } } = useForm<loginFormType>({
     resolver: zodResolver(loginFormSchema),
-  })
+  });
 
   const onSubmit = async (data: loginFormType) => {
     setFormError("");
+    setOtpSignupData(null);
     try {
-      const { data: signInData, error } = await authClient.signIn.email({
-        email: data.email,
-        password: data.password,
-      });
+      const { error } = await authClient.emailOtp.sendVerificationOtp(
+        {
+          email: data.email,
+          type: "sign-in",
+        },
+        {
+          headers: {
+            "x-auth-intent": "login",
+          },
+        }
+      );
 
       if (error) {
-        const isUnverified =
-          error.code === "EMAIL_NOT_VERIFIED" ||
-          (error.status === 403 &&
-            error.message?.toLowerCase().includes("verif"));
-
-        if (isUnverified) {
-          try {
-            const { error: otpError } = await authClient.emailOtp.sendVerificationOtp({
-              email: data.email,
-              type: "email-verification",
-            });
-            if (otpError) {
-              setFormError(getAuthErrorMessage(otpError, "Could not send verification code."));
-              return;
-            }
-          } catch (otpErr) {
-            setFormError(getAuthErrorMessage(otpErr, "Could not send verification code."));
-            return;
-          }
-          setOtpEmail(data.email);
-          setAuthModalView("verify-otp");
-          return;
-        }
-
-        setFormError(getAuthErrorMessage(error, "Invalid email or password. Please try again."));
+        setFormError(getAuthErrorMessage(error, "Unable to send verification code. Please try again."));
         return;
       }
 
-      if ((signInData?.user as any)?.isDelete) {
-        await authClient.signOut();
-        setFormError("Your account has been deactivated. Please contact support.");
-        return;
-      }
-
-      // Sync guest data → user account (wishlist + cart), non-blocking so login still completes
-      try {
-        const guestSlugs = useGuestWishlistStore.getState().getSlugs();
-        await Promise.all([
-          guestSlugs.length > 0 ? syncGuestWishlist(guestSlugs) : Promise.resolve(),
-          syncGuestCartToUser(),
-        ]);
-        useGuestWishlistStore.getState().clear();
-      } catch (syncErr) {
-        console.error("Guest sync failed after login:", syncErr);
-      }
-
-      toast.success("Welcome back!");
-      closeAuthModal();
-      const redirectUrl = new URLSearchParams(window.location.search).get("redirect");
-      router.push(redirectUrl || "/");
-      router.refresh();
+      toast.success("OTP sent to your email!");
+      setOtpEmail(data.email);
+      setAuthModalView("verify-otp");
     } catch (error) {
-      setFormError(getAuthErrorMessage(error, "Unable to sign in. Please check your credentials and try again."));
-    }
-  };
-
-  const handleGoogleSignIn = async () => {
-    setFormError("");
-    setGoogleLoading(true);
-    try {
-      await authClient.signIn.social({
-        provider: "google",
-        callbackURL: "/",
-      });
-      // the callbackURL handles closing/redirecting naturally or triggers a reload.
-    } catch (err) {
-      setFormError(getAuthErrorMessage(err, "Google sign-in failed. Please try again."));
-      setGoogleLoading(false);
+      setFormError(getAuthErrorMessage(error, "Unable to send verification code. Please try again."));
     }
   };
 
@@ -128,26 +66,12 @@ export default function LoginForm() {
         </div>
 
         <div className="relative z-10">
-          <h3 className={`${titleFont.className} text-xl sm:text-2xl md:text-3xl uppercase tracking-wide text-[#15161b] mb-4 sm:mb-6 md:mb-8 text-center`}>
+          <h3 className={`${titleFont.className} text-xl sm:text-2xl md:text-3xl uppercase tracking-wide text-[#15161b] mb-2 text-center`}>
             Welcome Back
           </h3>
-
-          {/* Google Slide */}
-          {/* <div className="mb-5 sm:mb-6">
-            <SlideToGoogle
-              onSlideComplete={handleGoogleSignIn}
-              disabled={isSubmitting}
-              loading={googleLoading}
-              label="Slide to Sign in with Google"
-            />
-          </div> */}
-
-          {/* Divider */}
-          {/* <div className="flex items-center gap-4 mb-5 sm:mb-6">
-            <div className="flex-1 h-px bg-gray-200" />
-            <span className={`${textFont.className} text-gray-400 text-sm uppercase tracking-widest`}>or</span>
-            <div className="flex-1 h-px bg-gray-200" />
-          </div> */}
+          <p className={`${textFont.className} text-xs sm:text-sm text-gray-400 text-center mb-5 sm:mb-7`}>
+            Enter your email to receive a 4-digit login OTP
+          </p>
 
           <div className="space-y-4 sm:space-y-5 md:space-y-6">
             {/* Email */}
@@ -167,33 +91,6 @@ export default function LoginForm() {
               {errors.email && <p className={`${textFont.className} text-red-500 text-xs mt-1.5 pl-1`}>{errors.email.message}</p>}
             </div>
 
-            {/* Password */}
-            <div>
-              <label className={`${textFont.className} block text-[10px] sm:text-xs md:text-sm font-semibold uppercase tracking-wider text-gray-400 mb-1.5 sm:mb-2`}>
-                Password <span className="text-[#de3e4f]">*</span>
-              </label>
-              <div className="relative">
-                <Lock size={16} className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-gray-300" />
-                <input
-                  {...register("password")}
-                  type={showPass ? "text" : "password"}
-                  placeholder="Your password"
-                  className={`${textFont.className} w-full border-2 border-gray-200 bg-gray-50 pl-10 sm:pl-12 pr-10 sm:pr-12 py-2.5 sm:py-3 text-sm sm:text-base font-medium text-[#15161b] placeholder-gray-400 focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-lg sm:rounded-xl`}
-                />
-                <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#15161b] transition-colors">
-                  {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-              {errors.password && <p className={`${textFont.className} text-red-500 text-xs mt-1.5 pl-1`}>{errors.password.message}</p>}
-            </div>
-
-            {/* Remember + Forgot */}
-            <div className="flex items-center justify-end">
-              <button type="button" onClick={() => setAuthModalView("forgot-password")} className={`${textFont.className} text-xs md:text-sm text-[#c25b5e] hover:text-[#15161b] uppercase tracking-wider transition-colors font-semibold`}>
-                Forgot Password?
-              </button>
-            </div>
-
             {formError && (
               <div className={`${textFont.className} bg-red-50 border border-red-200 text-red-600 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium`}>
                 {formError}
@@ -203,16 +100,16 @@ export default function LoginForm() {
             {/* Submit */}
             <button
               type="submit"
-              disabled={isSubmitting || googleLoading}
+              disabled={isSubmitting}
               className={`${textFont.className} w-full bg-[#c25b5e] hover:bg-[#a84c4f] disabled:opacity-60 disabled:cursor-not-allowed text-white py-3 sm:py-3.5 rounded-full text-sm sm:text-lg font-bold uppercase tracking-wider transition-all duration-300 hover:shadow-[0_10px_30px_rgba(194,91,94,0.3)] active:scale-[0.98] flex items-center justify-center gap-2 sm:gap-3`}
             >
               {isSubmitting ? (
                 <>
                   <Loader2 size={20} className="animate-spin" />
-                  Signing In...
+                  Sending OTP...
                 </>
               ) : (
-                "Sign In"
+                "Send OTP"
               )}
             </button>
           </div>

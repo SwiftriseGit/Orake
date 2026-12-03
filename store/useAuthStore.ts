@@ -1,25 +1,33 @@
 import { create } from "zustand";
 
+export type AuthModalView = "login" | "signup" | "verify-otp";
 
-
-
+export interface OtpSignupData {
+  name: string;
+  email: string;
+  phone: string;
+}
 
 interface AuthState {
   isAuthModalOpen: boolean;
-  authModalView: "login" | "signup" | "forgot-password" | "verify-otp";
+  authModalView: AuthModalView;
   otpEmail: string;
-  openAuthModal: (view?: "login" | "signup" | "forgot-password" | "verify-otp") => void;
+  otpSignupData: OtpSignupData | null;
+  openAuthModal: (view?: AuthModalView) => void;
   closeAuthModal: () => void;
-  setAuthModalView: (view: "login" | "signup" | "forgot-password" | "verify-otp") => void;
+  setAuthModalView: (view: AuthModalView) => void;
   setOtpEmail: (email: string) => void;
+  setOtpSignupData: (data: OtpSignupData | null) => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
   isAuthModalOpen: false,
   authModalView: "login",
   otpEmail: "",
+  otpSignupData: null,
   openAuthModal: (view = "login") => set({ isAuthModalOpen: true, authModalView: view }),
-  closeAuthModal: () => set({ isAuthModalOpen: false }),
+  closeAuthModal: () => set({ isAuthModalOpen: false, otpSignupData: null }),
   setAuthModalView: (view) => set({ authModalView: view }),
   setOtpEmail: (email) => set({ otpEmail: email }),
+  setOtpSignupData: (data) => set({ otpSignupData: data }),
 }));

@@ -1,8 +1,6 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Mail, Lock, User, Phone, Loader2, CheckCircle, Circle, ArrowLeft } from "lucide-react";
+import { Mail, User, Phone, Loader2, ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import { toast } from "sonner";
 import { useForm } from "react-hook-form";
@@ -10,24 +8,18 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { signupformSchema } from "@/types/signupFormType";
 import type { signupFormType } from "@/types/signupFormType";
 import { authClient, getAuthErrorMessage } from "@/lib/auth-client";
-import SlideToGoogle from "@/components/SlideToGoogle";
 import { useAuthStore } from "@/store/useAuthStore";
 import { titleFont, textFont } from "@/lib/fonts";
 
 
 export default function SignupForm() {
-  const router = useRouter();
-  const [showPass, setShowPass] = useState(false);
-  const [showConfirmPass, setShowConfirmPass] = useState(false);
   const [viewingPolicies, setViewingPolicies] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
   const [formError, setFormError] = useState("");
-  const { setAuthModalView, closeAuthModal, setOtpEmail } = useAuthStore();
+  const { setAuthModalView, setOtpEmail, setOtpSignupData } = useAuthStore();
 
   const {
     register,
     handleSubmit,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm<signupFormType>({
     resolver: zodResolver(signupformSchema),
@@ -36,41 +28,33 @@ export default function SignupForm() {
   const onSubmit = async (data: signupFormType) => {
     setFormError("");
     try {
-      const { data: signUpData, error } = await authClient.signUp.email({
+      const { error } = await authClient.emailOtp.sendVerificationOtp(
+        {
+          email: data.email,
+          type: "sign-in",
+        },
+        {
+          headers: {
+            "x-auth-intent": "signup",
+          },
+        }
+      );
+
+      if (error) {
+        setFormError(getAuthErrorMessage(error, "Unable to send OTP. Please check your details and try again."));
+        return;
+      }
+
+      toast.success("OTP sent to your email!");
+      setOtpSignupData({
         name: data.fullname,
         email: data.email,
-        password: data.password,
         phone: data.phone,
       });
-
-      if (error?.status === 422) {
-        setFormError("Email already registered");
-        return;
-      }
-      if (error) {
-        setFormError(getAuthErrorMessage(error, "Signup failed. Please check your details and try again."));
-        return;
-      }
-
-      toast.success("Account created! OTP sent to your email.");
       setOtpEmail(data.email);
       setAuthModalView("verify-otp");
     } catch (error) {
       setFormError(getAuthErrorMessage(error, "Unable to create your account right now. Please try again."));
-    }
-  };
-
-  const handleGoogleSignUp = async () => {
-    setFormError("");
-    setGoogleLoading(true);
-    try {
-      await authClient.signIn.social({
-        provider: "google",
-        callbackURL: "/",
-      });
-    } catch (err) {
-      setFormError(getAuthErrorMessage(err, "Google sign-up failed. Please try again."));
-      setGoogleLoading(false);
     }
   };
 
@@ -95,26 +79,12 @@ export default function SignupForm() {
         </div>
 
         <div className="relative z-10">
-          <h3 className={`${titleFont.className} text-xl sm:text-2xl md:text-3xl uppercase tracking-wide text-[#15161b] mb-4 sm:mb-6 md:mb-8 text-center`}>
+          <h3 className={`${titleFont.className} text-xl sm:text-2xl md:text-3xl uppercase tracking-wide text-[#15161b] mb-2 text-center`}>
             Join Orake
           </h3>
-
-          {/* Google Slide */}
-          {/* <div className="mb-5 sm:mb-6">
-            <SlideToGoogle
-              onSlideComplete={handleGoogleSignUp}
-              disabled={isSubmitting}
-              loading={googleLoading}
-              label="Slide to Sign up with Google"
-            />
-          </div> */}
-
-          {/* Divider */}
-          {/* <div className="flex items-center gap-4 mb-5 sm:mb-6">
-            <div className="flex-1 h-px bg-gray-200" />
-            <span className={`${textFont.className} text-gray-400 text-sm uppercase tracking-widest`}>or</span>
-            <div className="flex-1 h-px bg-gray-200" />
-          </div> */}
+          <p className={`${textFont.className} text-xs sm:text-sm text-gray-400 text-center mb-5 sm:mb-7`}>
+            We&apos;ll send a 4-digit OTP to verify your email
+          </p>
 
           <div className="space-y-3 sm:space-y-4 md:space-y-5">
             {/* Name */}
@@ -162,117 +132,6 @@ export default function SignupForm() {
               {errors.phone && <p className={`${textFont.className} text-red-500 text-xs mt-1.5 pl-1`}>{errors.phone.message}</p>}
             </div>
 
-            {/* Password */}
-            <div>
-              <label className={`${textFont.className} block text-[10px] sm:text-xs md:text-sm font-semibold uppercase tracking-wider text-gray-400 mb-1.5 sm:mb-2`}>Password <span className="text-[#de3e4f]">*</span></label>
-              <div className="relative">
-                <Lock size={16} className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-gray-300 pointer-events-none" />
-                <input
-                  {...register("password")}
-                  type={showPass ? "text" : "password"}
-                  placeholder="Your password"
-                  className={`${textFont.className} w-full border-2 ${errors.password ? "border-red-400" : "border-gray-200"} bg-gray-50 pl-10 sm:pl-12 pr-10 sm:pr-12 py-2.5 sm:py-3 text-sm sm:text-base font-medium text-[#15161b] placeholder-gray-400 focus:border-[#dbba53] focus:bg-white focus:outline-none transition-all rounded-lg sm:rounded-xl`}
-                />
-                <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#15161b] transition-colors pointer-events-auto">
-                  {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-              {errors.password && <p className={`${textFont.className} text-red-500 text-xs mt-1.5 pl-1`}>{errors.password.message}</p>}
-
-              {/* Password Strength Indicator */}
-              {watch("password") && (
-                <div className="mt-3 space-y-2 bg-gray-50 p-3 rounded-lg border border-gray-100">
-                  <div className="flex justify-between items-center text-xs">
-                    <span className={`${textFont.className} font-semibold text-gray-500`}>Password Strength</span>
-                    <span className={`${textFont.className} font-bold ${
-                      [
-                        (watch("password") || "").length >= 8,
-                        /[A-Z]/.test(watch("password") || ""),
-                        /[a-z]/.test(watch("password") || ""),
-                        /[0-9]/.test(watch("password") || "")
-                      ].filter(Boolean).length === 4 ? "text-green-500" :
-                      [
-                        (watch("password") || "").length >= 8,
-                        /[A-Z]/.test(watch("password") || ""),
-                        /[a-z]/.test(watch("password") || ""),
-                        /[0-9]/.test(watch("password") || "")
-                      ].filter(Boolean).length >= 2 ? "text-yellow-500" : "text-red-500"
-                    }`}>
-                      {
-                        [
-                          (watch("password") || "").length >= 8,
-                          /[A-Z]/.test(watch("password") || ""),
-                          /[a-z]/.test(watch("password") || ""),
-                          /[0-9]/.test(watch("password") || "")
-                        ].filter(Boolean).length === 4 ? "Strong" :
-                        [
-                          (watch("password") || "").length >= 8,
-                          /[A-Z]/.test(watch("password") || ""),
-                          /[a-z]/.test(watch("password") || ""),
-                          /[0-9]/.test(watch("password") || "")
-                        ].filter(Boolean).length >= 2 ? "Good" : "Weak"
-                      }
-                    </span>
-                  </div>
-                  
-                  <div className="flex gap-1 h-1.5">
-                    {[1, 2, 3, 4].map((level) => {
-                      const score = [
-                        (watch("password") || "").length >= 8,
-                        /[A-Z]/.test(watch("password") || ""),
-                        /[a-z]/.test(watch("password") || ""),
-                        /[0-9]/.test(watch("password") || "")
-                      ].filter(Boolean).length;
-                      
-                      let color = "bg-red-500";
-                      if (score >= 3) color = "bg-yellow-500";
-                      if (score === 4) color = "bg-green-500";
-
-                      return (
-                        <div 
-                          key={level} 
-                          className={`flex-1 rounded-full transition-colors duration-300 ${score >= level ? color : 'bg-gray-200'}`}
-                        />
-                      );
-                    })}
-                  </div>
-                  
-                  <div className={`${textFont.className} text-[10px] sm:text-xs text-gray-500 grid grid-cols-2 gap-1.5 pt-1`}>
-                    <div className={`flex items-center gap-1.5 transition-colors ${((watch("password") || "").length >= 8) ? 'text-green-600' : ''}`}>
-                      {((watch("password") || "").length >= 8) ? <CheckCircle size={12} className="text-green-500" /> : <Circle size={12} className="text-gray-300" />} 8+ characters
-                    </div>
-                    <div className={`flex items-center gap-1.5 transition-colors ${(/[A-Z]/.test(watch("password") || "")) ? 'text-green-600' : ''}`}>
-                      {(/[A-Z]/.test(watch("password") || "")) ? <CheckCircle size={12} className="text-green-500" /> : <Circle size={12} className="text-gray-300" />} Uppercase
-                    </div>
-                    <div className={`flex items-center gap-1.5 transition-colors ${(/[a-z]/.test(watch("password") || "")) ? 'text-green-600' : ''}`}>
-                      {(/[a-z]/.test(watch("password") || "")) ? <CheckCircle size={12} className="text-green-500" /> : <Circle size={12} className="text-gray-300" />} Lowercase
-                    </div>
-                    <div className={`flex items-center gap-1.5 transition-colors ${(/[0-9]/.test(watch("password") || "")) ? 'text-green-600' : ''}`}>
-                      {(/[0-9]/.test(watch("password") || "")) ? <CheckCircle size={12} className="text-green-500" /> : <Circle size={12} className="text-gray-300" />} Number
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Confirm */}
-            <div>
-              <label className={`${textFont.className} block text-[10px] sm:text-xs md:text-sm font-semibold uppercase tracking-wider text-gray-400 mb-1.5 sm:mb-2`}>Confirm Password <span className="text-[#de3e4f]">*</span></label>
-              <div className="relative">
-                <Lock size={16} className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-gray-300 pointer-events-none" />
-                <input
-                  {...register("confirm")}
-                  type={showConfirmPass ? "text" : "password"}
-                  placeholder="Your confirm password"
-                  className={`${textFont.className} w-full border-2 ${errors.confirm ? "border-red-400" : "border-gray-200"} bg-gray-50 pl-10 sm:pl-12 pr-10 sm:pr-12 py-2.5 sm:py-3 text-sm sm:text-base font-medium text-[#15161b] placeholder-gray-400 focus:border-[#dbba53] focus:bg-white focus:outline-none transition-all rounded-lg sm:rounded-xl`}
-                />
-                <button type="button" onClick={() => setShowConfirmPass(!showConfirmPass)} className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#15161b] transition-colors pointer-events-auto">
-                  {showConfirmPass ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-              {errors.confirm && <p className={`${textFont.className} text-red-500 text-xs mt-1.5 pl-1`}>{errors.confirm.message}</p>}
-            </div>
-
             {/* Terms */}
             <label className="flex items-start gap-3 cursor-pointer group">
               <div className="w-4 h-4 sm:w-5 sm:h-5 rounded border-2 border-gray-300 group-hover:border-[#dbba53] flex items-center justify-center transition-colors mt-0.5 shrink-0">
@@ -292,16 +151,16 @@ export default function SignupForm() {
             {/* Submit */}
             <button
               type="submit"
-              disabled={isSubmitting || googleLoading}
+              disabled={isSubmitting}
               className={`${textFont.className} w-full bg-[#dbba53] hover:bg-[#c9a940] disabled:opacity-60 disabled:cursor-not-allowed text-[#15161b] py-3 sm:py-3.5 rounded-full text-sm sm:text-lg font-bold uppercase tracking-wider transition-all duration-300 hover:shadow-[0_10px_30px_rgba(219,186,83,0.3)] active:scale-[0.98] flex items-center justify-center gap-2 sm:gap-3`}
             >
               {isSubmitting ? (
                 <>
                   <Loader2 size={20} className="animate-spin" />
-                  Creating Account...
+                  Sending OTP...
                 </>
               ) : (
-                "Create Account"
+                "Send OTP"
               )}
             </button>
           </div>
