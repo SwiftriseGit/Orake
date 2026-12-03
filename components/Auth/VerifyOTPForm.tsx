@@ -14,7 +14,7 @@ import { useGuestWishlistStore } from "@/store/useGuestWishlistStore";
 export default function VerifyOTPForm() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { otpEmail, otpSignupData, setOtpSignupData, closeAuthModal } = useAuthStore();
+  const { otpEmail, otpSignupData, setOtpSignupData, redirectAfterLogin, setRedirectAfterLogin, closeAuthModal } = useAuthStore();
   const email = otpEmail || searchParams.get("email") || "";
 
   const [otp, setOtp] = useState(["", "", "", ""]);
@@ -106,9 +106,13 @@ export default function VerifyOTPForm() {
         }
 
         toast.success(isSignup ? "Account created! Welcome to Orake!" : "Welcome back!");
+        const queryRedirect = new URLSearchParams(window.location.search).get("redirect");
+        const targetUrl = redirectAfterLogin || queryRedirect;
+        setRedirectAfterLogin(null);
         closeAuthModal();
-        const redirectUrl = new URLSearchParams(window.location.search).get("redirect");
-        router.push(redirectUrl || "/");
+        if (targetUrl) {
+          router.push(targetUrl);
+        }
         router.refresh();
       }
     } catch (error) {

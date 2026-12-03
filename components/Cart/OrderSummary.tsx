@@ -1,8 +1,10 @@
 "use client";
 import { ArrowRight, Tag, Shield, RotateCcw, Loader2 } from "lucide-react";
 import { titleFont, textFont } from "@/lib/fonts";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { useRouter, usePathname } from "next/navigation";
+import { authClient, useSession } from "@/lib/auth-client";
+import { useAuthStore } from "@/store/useAuthStore";
 
 interface OrderSummaryProps {
   subtotal: number;
@@ -16,15 +18,46 @@ interface OrderSummaryProps {
 export default function OrderSummary({ subtotal, savings, total, itemsQty, pastOrdersCount, onPaymentSuccess }: OrderSummaryProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const router = useRouter();
+  const pathname = usePathname();
+  const { data: session, isPending: isSessionPending } = useSession();
+  const { openAuthModal, setRedirectAfterLogin } = useAuthStore();
+
+  useEffect(() => {
+    setIsProcessing(false);
+    const handlePageShow = () => setIsProcessing(false);
+    window.addEventListener("pageshow", handlePageShow);
+    return () => {
+      window.removeEventListener("pageshow", handlePageShow);
+      setIsProcessing(false);
+    };
+  }, [pathname]);
 
   const originalSubtotal = subtotal + savings;
   const finalTotal = subtotal;
   const isValidCheckout = itemsQty >= 2;
 
-  const handleCheckout = () => {
-    if (!isValidCheckout) return;
+  const handleCheckout = async () => {
+    if (!isValidCheckout || isProcessing) return;
+
     setIsProcessing(true);
-    router.push('/checkout');
+    try {
+      let activeUser = session?.user;
+      if (!activeUser && isSessionPending) {
+        const sessionRes = await authClient.getSession();
+        activeUser = sessionRes.data?.user;
+      }
+
+      if (!activeUser) {
+        setIsProcessing(false);
+        setRedirectAfterLogin("/checkout");
+        openAuthModal("login");
+        return;
+      }
+
+      router.push("/checkout");
+    } catch {
+      setIsProcessing(false);
+    }
   };
 
   return (
