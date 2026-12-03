@@ -119,7 +119,7 @@ export default function Footer() {
       {/* Bottom Copyright */}
       <div className="w-full max-w-[1400px] mx-auto px-6 sm:px-16 lg:px-28 pt-6 pb-8 flex flex-col md:flex-row justify-between items-center gap-4 z-20 text-center md:text-left">
         <p className={`${textFont.className} text-sm text-white/80 font-medium tracking-wide`}>
-          © 2026 Lakshson PVT Ltd. ALL RIGHTS RESERVED.
+          © 2026 Lakshson Pvt Ltd(OPC). ALL RIGHTS RESERVED.
         </p>
         <p className={`${textFont.className} text-sm text-white/80 font-medium tracking-wide`}>
           Built by{" "}
