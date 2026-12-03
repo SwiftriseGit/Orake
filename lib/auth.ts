@@ -14,7 +14,6 @@ export const auth = betterAuth({
       [
         process.env.BETTER_AUTH_URL?.trim(),
         process.env.NEXT_PUBLIC_APP_URL?.trim(),
-        process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL.trim()}` : undefined,
       ]
         .filter((url): url is string => Boolean(url))
         .flatMap((url) => {
