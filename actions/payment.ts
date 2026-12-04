@@ -38,6 +38,8 @@ export async function createRazorpayOrder(amount: number, currency: string = 'IN
 import crypto from "crypto";
 import { connectDB } from "@/lib/db";
 import { Order } from "@/models/Order";
+import { clearCart } from "@/actions/cart";
+import { sendConfirmedOrderEmailOnce } from "@/lib/order-confirmation";
 import { updateTag, revalidatePath } from "next/cache";
 
 export async function verifyPayment(
@@ -47,27 +49,67 @@ export async function verifyPayment(
   dbOrderId: string
 ) {
   try {
-    const text = razorpay_order_id + "|" + razorpay_payment_id;
-    const generated_signature = crypto
-      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET!)
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature || !dbOrderId) {
+      return { success: false, error: "Missing payment verification details" };
+    }
+
+    const secret = process.env.RAZORPAY_KEY_SECRET;
+    if (!secret) {
+      return { success: false, error: "Payment configuration error" };
+    }
+
+    const text = `${razorpay_order_id}|${razorpay_payment_id}`;
+    const generatedSignature = crypto
+      .createHmac("sha256", secret)
       .update(text)
       .digest("hex");
 
-    if (generated_signature === razorpay_signature) {
-      await connectDB();
-      // Payment is successful, update DB order
-      await Order.findByIdAndUpdate(dbOrderId, {
-        isPaid: true,
-        paidAt: new Date(),
-        status: "Processing",
-      });
-      updateTag("orders");
-      revalidatePath("/account");
-      revalidatePath("/cart");
-      return { success: true };
-    } else {
-      return { success: false, error: "Invalid signature" };
+    const expectedBuf = Buffer.from(generatedSignature, "hex");
+    const actualBuf = Buffer.from(razorpay_signature, "hex");
+    if (
+      expectedBuf.length !== actualBuf.length ||
+      !crypto.timingSafeEqual(expectedBuf, actualBuf)
+    ) {
+      return { success: false, error: "Invalid payment signature" };
     }
+
+    await connectDB();
+
+    const existingOrder = await Order.findById(dbOrderId);
+    if (!existingOrder) {
+      return { success: false, error: "Order not found" };
+    }
+
+    if (
+      existingOrder.paymentMethod !== "Razorpay" ||
+      existingOrder.paymentResult?.id !== razorpay_order_id
+    ) {
+      return { success: false, error: "Order ID mismatch during payment verification" };
+    }
+
+    await Order.findOneAndUpdate(
+      { _id: dbOrderId, isPaid: false },
+      {
+        $set: {
+          isPaid: true,
+          paidAt: new Date(),
+          status: "Processing",
+          "paymentResult.paymentId": razorpay_payment_id,
+          "paymentResult.status": "paid",
+          "paymentResult.update_time": new Date().toISOString(),
+        },
+      }
+    );
+
+    await clearCart();
+    await sendConfirmedOrderEmailOnce(dbOrderId);
+
+    updateTag("orders");
+    updateTag("admin-orders");
+    updateTag("admin-stats");
+    revalidatePath("/account");
+    revalidatePath("/cart");
+    return { success: true };
   } catch (error: any) {
     return { success: false, error: error.message };
   }

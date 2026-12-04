@@ -17,7 +17,7 @@ export async function getAdminStats() {
 
   const [totalProducts, totalOrders, revenueResult, totalUsers] = await Promise.all([
     Product.countDocuments(),
-    Order.countDocuments(),
+    Order.countDocuments({ $nor: [{ paymentMethod: "Razorpay", isPaid: false, status: "Pending" }] }),
     Order.aggregate([
       { $match: { isPaid: true } },
       { $group: { _id: null, total: { $sum: "$totalPrice" } } }

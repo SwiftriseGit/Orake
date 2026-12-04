@@ -76,7 +76,17 @@ export default function CheckoutForm({ initialCartItems, user, initialAddresses 
   };
 
   const loadRazorpayScript = () => {
-    return new Promise((resolve) => {
+    return new Promise<boolean>((resolve) => {
+      if (typeof window !== "undefined" && (window as any).Razorpay) {
+        resolve(true);
+        return;
+      }
+      const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
+      if (existing) {
+        existing.addEventListener("load", () => resolve(true), { once: true });
+        existing.addEventListener("error", () => resolve(false), { once: true });
+        return;
+      }
       const script = document.createElement("script");
       script.src = "https://checkout.razorpay.com/v1/checkout.js";
       script.onload = () => resolve(true);
@@ -131,37 +141,45 @@ export default function CheckoutForm({ initialCartItems, user, initialAddresses 
       // 3. If Razorpay, open the modal
       if (paymentMethod === "Razorpay") {
         const scriptLoaded = await loadRazorpayScript();
-        if (!scriptLoaded) {
+        if (!scriptLoaded || !(window as any).Razorpay) {
+          await deleteAbandonedOrder(res.orderId).catch(() => {});
           toast.error("Failed to load Razorpay SDK");
           setProcessing(false);
           return;
         }
 
+        let paymentHandled = false;
         const options: any = {
           key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-          amount: (res.totalPrice || 0) * 100, // paise
+          amount: Math.round((res.totalPrice || 0) * 100), // paise
           currency: "INR",
           name: "Orake",
           description: "Order Payment",
-          order_id: res.razorpayOrderId, 
+          order_id: res.razorpayOrderId,
           handler: async function (response: any) {
-            // Verify payment signature on the server
-            const verifyRes = await verifyPayment(
-              response.razorpay_order_id,
-              response.razorpay_payment_id,
-              response.razorpay_signature,
-              res.orderId
-            );
+            paymentHandled = true;
+            try {
+              const verifyRes = await verifyPayment(
+                response.razorpay_order_id,
+                response.razorpay_payment_id,
+                response.razorpay_signature,
+                res.orderId
+              );
 
-            if (verifyRes.success) {
-              await clearCart();
-              setCartCount(0);
-              setSuccessOrderId(res.orderNumber || res.orderId); // Show our formatted orderNumber
-              setIsSuccessModalOpen(true);
-            } else {
-              toast.error(verifyRes.error || "Payment verification failed");
+              if (verifyRes.success) {
+                await clearCart();
+                setCartCount(0);
+                setSuccessOrderId(res.orderNumber || res.orderId);
+                setIsSuccessModalOpen(true);
+              } else {
+                await deleteAbandonedOrder(res.orderId).catch(() => {});
+                toast.error(verifyRes.error || "Payment verification failed");
+              }
+            } catch {
+              toast.error("Failed to verify payment");
+            } finally {
+              setProcessing(false);
             }
-            setProcessing(false);
           },
           prefill: {
             name: selectedAddress.fullName,
@@ -172,22 +190,21 @@ export default function CheckoutForm({ initialCartItems, user, initialAddresses 
             color: "#c25b5e",
           },
           modal: {
-            ondismiss: async function() {
-              // Delete the abandoned order from DB
-              await deleteAbandonedOrder(res.orderId);
-              toast.error("Payment cancelled. Please try again.");
+            ondismiss: async function () {
+              if (!paymentHandled) {
+                await deleteAbandonedOrder(res.orderId).catch(() => {});
+                toast.error("Payment cancelled. Your order was not placed.");
+              }
               setProcessing(false);
             }
           }
         };
 
         const rzp = new (window as any).Razorpay(options);
-        
-        rzp.on("payment.failed", async function (response: any) {
-          toast.error(response.error.description || "Payment failed");
-          // Optionally delete the order if payment completely failed
-          await deleteAbandonedOrder(res.orderId);
-          setProcessing(false);
+
+        rzp.on("payment.failed", function (response: any) {
+          // Keep order alive while modal remains open in case user retries payment inside Razorpay
+          toast.error(response?.error?.description || "Payment failed. Please try again or cancel.");
         });
 
         rzp.open();

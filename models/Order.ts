@@ -1,7 +1,6 @@
 import mongoose, { Schema } from "mongoose";
 import { OrderItemSchema, IOrderItem } from "./OrderItem";
 import { Counter } from "./Counter";
-import { sendOrderConfirmationEmail } from "@/lib/mailer";
 
 export interface IOrder {
     orderNumber?: string;
@@ -22,6 +21,7 @@ export interface IOrder {
     paymentMethod: string;
     paymentResult?: {
         id: string;
+        paymentId?: string;
         status: string;
         update_time: string;
         email_address: string;
@@ -31,6 +31,7 @@ export interface IOrder {
     totalPrice: number;
     isPaid: boolean;
     paidAt?: Date;
+    confirmationEmailSent?: boolean;
     isDelivered: boolean;
     deliveredAt?: Date;
     status: "Pending" | "Processing" | "Shipped" | "Delivered" | "Cancelled";
@@ -70,6 +71,7 @@ const OrderSchema = new Schema<IOrder>({
     paymentMethod: { type: String, required: true },
     paymentResult: {
         id: String,
+        paymentId: String,
         status: String,
         update_time: String,
         email_address: String,
@@ -79,6 +81,7 @@ const OrderSchema = new Schema<IOrder>({
     totalPrice: { type: Number, required: true, default: 0.0 },
     isPaid: { type: Boolean, required: true, default: false },
     paidAt: { type: Date },
+    confirmationEmailSent: { type: Boolean, default: false },
     isDelivered: { type: Boolean, required: true, default: false },
     deliveredAt: { type: Date },
     status: {
@@ -110,12 +113,7 @@ OrderSchema.pre("save", async function () {
         this.orderNumber = `${prefix}-${String(counter.seq).padStart(4, "0")}`;
     }
 
-    // 2. Track whether this document is new for post('save') email hook
-    if (this.isNew) {
-        (this as any)._wasNew = true;
-    }
-
-    // 3. Status sync for Delivered
+    // 2. Status sync for Delivered
     if (this.status === "Delivered") {
         this.isDelivered = true;
         if (!this.deliveredAt) {
@@ -129,28 +127,6 @@ OrderSchema.pre("save", async function () {
         }
     } else {
         this.isDelivered = false;
-    }
-});
-
-OrderSchema.post("save", async function (doc) {
-    if ((this as any)._wasNew) {
-        (this as any)._wasNew = false;
-        const targetEmail = doc.customerEmail || doc.guestEmail || doc.shippingAddress?.email;
-        if (targetEmail) {
-            try {
-                await sendOrderConfirmationEmail({
-                    to: targetEmail,
-                    orderNumber: doc.orderNumber || doc._id.toString(),
-                    customerName: doc.shippingAddress?.fullName || "Valued Customer",
-                    totalPrice: doc.totalPrice,
-                    paymentMethod: doc.paymentMethod,
-                    shippingAddress: doc.shippingAddress,
-                    orderItems: doc.orderItems,
-                });
-            } catch (err) {
-                console.error("Order confirmation email failed via Mongoose middleware:", err);
-            }
-        }
     }
 });
 

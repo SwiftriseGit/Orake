@@ -39,7 +39,9 @@ export async function getAdminOrders(filters: OrderFilters = {}): Promise<{ orde
   const { search = "", status = "All", page = 1, limit = 8 } = filters;
   const db = await getDb();
 
-  const orderMatch: Record<string, any> = {};
+  const orderMatch: Record<string, any> = {
+    $nor: [{ paymentMethod: "Razorpay", isPaid: false, status: "Pending" }],
+  };
   if (status !== "All") orderMatch.status = status;
 
   const skip = (page - 1) * limit;

@@ -8,6 +8,9 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { updateTag, revalidatePath } from "next/cache";
 import { razorpay } from "@/lib/razorpay";
+import { sendConfirmedOrderEmailOnce } from "@/lib/order-confirmation";
+
+const VALID_PAYMENT_METHODS = new Set(["COD", "Razorpay"]);
 
 async function getSession() {
   const reqHeaders = await headers();
@@ -26,6 +29,10 @@ interface ShippingAddress {
 
 export async function placeOrder(shippingAddress: ShippingAddress & { email?: string }, paymentMethod: string) {
   try {
+    if (!VALID_PAYMENT_METHODS.has(paymentMethod)) {
+      throw new Error("Unsupported payment method");
+    }
+
     const session = await getSession();
     // We no longer throw Unauthorized. We allow guests.
 
@@ -106,8 +113,12 @@ export async function placeOrder(shippingAddress: ShippingAddress & { email?: st
 
     // If Razorpay, we also need to generate the razorpay order
     if (paymentMethod === 'Razorpay') {
+        const amountInPaise = Math.round(totalPrice * 100);
+        if (amountInPaise < 100) {
+          throw new Error("Order amount must be at least ₹1 for online payment");
+        }
         const rzpOrder = await razorpay.orders.create({
-            amount: totalPrice * 100, // paise
+            amount: amountInPaise, // paise
             currency: 'INR',
             receipt: `receipt_${Date.now()}`
         });
@@ -122,16 +133,18 @@ export async function placeOrder(shippingAddress: ShippingAddress & { email?: st
 
     await order.save();
 
-    // If COD, clear the cart immediately since order is placed
+    // Only COD orders are confirmed immediately; Razorpay orders wait for verified payment
     if (paymentMethod === 'COD') {
         await clearCart();
+        await sendConfirmedOrderEmailOnce(order._id.toString());
+        updateTag("orders");
+        updateTag("admin-orders");
+        updateTag("admin-stats");
+        if (session?.user) {
+          revalidatePath("/account");
+        }
+        revalidatePath("/cart");
     }
-
-    // Return the required info to the frontend
-    if (session?.user) {
-      revalidatePath("/account");
-    }
-    revalidatePath("/cart");
 
     return {
         success: true,
@@ -204,6 +217,9 @@ export async function cancelOrder(id: string) {
     await order.save();
     
     updateTag("orders");
+    updateTag("admin-orders");
+    updateTag("admin-stats");
+    revalidatePath("/account");
     
     return { success: true, order: JSON.parse(JSON.stringify(order)) };
   } catch (error: any) {
@@ -213,14 +229,23 @@ export async function cancelOrder(id: string) {
 
 export async function deleteAbandonedOrder(id: string) {
   try {
+    const session = await getSession();
     await connectDB();
     
     const order = await Order.findById(id);
-    if (!order) return { success: false, error: "Order not found" };
+    if (!order) return { success: true };
+
+    if (order.userId) {
+      if (!session?.user || order.userId.toString() !== session.user.id) {
+        return { success: false, error: "Unauthorized" };
+      }
+    }
     
     // Only allow deleting if it's a pending Razorpay order that was never paid
     if (order.paymentMethod === "Razorpay" && order.status === "Pending" && !order.isPaid) {
       await Order.findByIdAndDelete(id);
+      updateTag("admin-orders");
+      updateTag("admin-stats");
       return { success: true };
     }
     

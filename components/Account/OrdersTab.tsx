@@ -52,6 +52,7 @@ const statusColors: Record<string, string> = {
 
 const paymentBadge: Record<string, { bg: string; text: string }> = {
   Online: { bg: "bg-emerald-50 border-emerald-200", text: "text-emerald-700" },
+  Razorpay: { bg: "bg-emerald-50 border-emerald-200", text: "text-emerald-700" },
   COD: { bg: "bg-amber-50 border-amber-200", text: "text-amber-700" },
 };
 
@@ -160,7 +161,7 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
                           </div>
                           <div className="flex items-center gap-2 mt-2 sm:mt-0 flex-wrap sm:flex-nowrap">
                             <span className={`${textFont.className} text-[8px] sm:text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${paymentBadge[order.paymentMethod]?.bg || "bg-gray-50 border-gray-200"} ${paymentBadge[order.paymentMethod]?.text || "text-gray-600"}`}>
-                              {order.paymentMethod === "COD" ? "COD" : "Paid"}
+                              {order.paymentMethod === "COD" ? "COD" : order.isPaid ? "Paid" : "Unpaid"}
                             </span>
                             <span className={`${textFont.className} text-[8px] sm:text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full ${statusColors[order.status] || "bg-gray-100 text-gray-600"}`}>
                               {order.status}
