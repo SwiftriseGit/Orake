@@ -9,7 +9,6 @@ import { useCartWishlistStore } from "@/store/useCartWishlistStore";
 import { useGuestWishlistStore } from "@/store/useGuestWishlistStore";
 import { toggleWishlist } from "@/actions/wishlist";
 import { addToCart } from "@/actions/cart";
-import { authClient } from "@/lib/auth-client";
 import { useAuthStore } from "@/store/useAuthStore";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
@@ -36,11 +35,11 @@ interface ProductInfoProps {
   };
   initialIsWishlisted?: boolean;
   isFirstOrder?: boolean;
+  isLoggedIn?: boolean;
 }
 
-export default function ProductInfo({ product, relatedProduct, initialIsWishlisted = false, isFirstOrder = false }: ProductInfoProps) {
-  const session = authClient.useSession();
-  const isAuthenticated = !!session.data?.user;
+export default function ProductInfo({ product, relatedProduct, initialIsWishlisted = false, isFirstOrder = false, isLoggedIn = false }: ProductInfoProps) {
+  const isAuthenticated = isLoggedIn;
   const { openAuthModal } = useAuthStore();
   
   const router = useRouter();

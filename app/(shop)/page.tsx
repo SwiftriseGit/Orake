@@ -8,19 +8,21 @@ import VideoShowcaseSection from "@/components/Home/VideoShowcaseSection";
 import Testimonials from "@/components/Home/Testimonials";
 
 import { getOrders } from "@/lib/data/order";
+import { getSession } from "@/lib/session";
 import { Suspense } from "react";
 
 async function CollectionsSectionWrapper() {
-  const ordersData = await getOrders();
+  const [session, ordersData] = await Promise.all([getSession(), getOrders()]);
+  const isLoggedIn = !!session?.user;
   const pastOrdersCount = ordersData.total || 0;
-  return <CollectionsSection pastOrdersCount={pastOrdersCount} />;
+  return <CollectionsSection pastOrdersCount={pastOrdersCount} isLoggedIn={isLoggedIn} />;
 }
 
 export default function Home() {
   return (
     <div className="min-h-screen bg-white overflow-x-clip w-full relative">
       <HeroSection />
-      <Suspense fallback={<CollectionsSection pastOrdersCount={0} />}>
+      <Suspense fallback={<CollectionsSection pastOrdersCount={0} isLoggedIn={false} />}>
         <CollectionsSectionWrapper />
       </Suspense>
       <TaglineBanner />

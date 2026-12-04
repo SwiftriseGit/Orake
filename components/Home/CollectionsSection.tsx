@@ -7,7 +7,6 @@ import { motion } from "framer-motion";
 import { Star, StarHalf, ArrowRight } from "lucide-react";
 import { headingFont, bodyFont } from "@/lib/fonts";
 import { StarRating } from "../Product/StarRating";
-import { useSession } from "@/lib/auth-client";
 
 function NewsletterForm() {
   const [email, setEmail] = useState("");
@@ -35,11 +34,9 @@ function NewsletterForm() {
   );
 }
 
-export default function CollectionsSection({ pastOrdersCount = 1 }: { pastOrdersCount?: number }) {
-  const { data: session } = useSession();
-  const isAuthenticated = !!session?.user;
-  const isFirstOrder = isAuthenticated && pastOrdersCount === 0;
-  const displayPrice = !isAuthenticated ? "100.00" : (isFirstOrder ? "80.00" : "85.00");
+export default function CollectionsSection({ pastOrdersCount = 1, isLoggedIn = false }: { pastOrdersCount?: number; isLoggedIn?: boolean }) {
+  const isFirstOrder = isLoggedIn && pastOrdersCount === 0;
+  const displayPrice = !isLoggedIn ? "100.00" : (isFirstOrder ? "80.00" : "85.00");
 
   const containerVariants = {
     hidden: { opacity: 0 },

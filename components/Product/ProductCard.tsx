@@ -8,7 +8,6 @@ import { addToCart } from "@/actions/cart";
 import { toggleWishlist } from "@/actions/wishlist";
 import { toast } from "sonner";
 import { useAuthStore } from "@/store/useAuthStore";
-import { useSession } from "@/lib/auth-client";
 import { useCartWishlistStore } from "@/store/useCartWishlistStore";
 import { useGuestWishlistStore } from "@/store/useGuestWishlistStore";
 import { ProductType } from "@/models/Product"
@@ -17,23 +16,22 @@ interface ProductCardProps {
     product: ProductType;
     isWishlist: boolean;
     isFirstOrder?: boolean;
+    isLoggedIn?: boolean;
 }
 
 import Link from "next/link";
 import { headingFont, bodyFont } from "@/lib/fonts";
 import { StarRating } from "./StarRating";
 
-export default function ProductCard({ product, isWishlist, isFirstOrder = false }: ProductCardProps) {
+export default function ProductCard({ product, isWishlist, isFirstOrder = false, isLoggedIn = false }: ProductCardProps) {
 
     const cardBgColor = "bg-[#f4f4f5]";
     const [isAddingToCart, setIsAddingToCart] = useState(false);
     const [isLiking, setIsLiking] = useState(false);
     const { openAuthModal } = useAuthStore();
-    const { data: session } = useSession();
 
-    const isAuthenticated = !!session?.user;
-    const displayDiscount = !isAuthenticated ? 0 : (isFirstOrder ? 20 : product.discount);
-    const displayPrice = !isAuthenticated ? product.oldPrice : (isFirstOrder && product.oldPrice ? Math.round(product.oldPrice * 0.80) : product.price);
+    const displayDiscount = !isLoggedIn ? 0 : (isFirstOrder ? 20 : product.discount);
+    const displayPrice = !isLoggedIn ? product.oldPrice : (isFirstOrder && product.oldPrice ? Math.round(product.oldPrice * 0.80) : product.price);
 
     const { incrementCart, incrementWishlist, decrementWishlist } = useCartWishlistStore();
     const guestWishlist = useGuestWishlistStore();
@@ -42,13 +40,13 @@ export default function ProductCard({ product, isWishlist, isFirstOrder = false 
     const [localIsWishlisted, setLocalIsWishlisted] = useState(isWishlist);
 
     useEffect(() => {
-        if (!session?.user) {
+        if (!isLoggedIn) {
             guestWishlist.hydrate();
             setLocalIsWishlisted(guestWishlist.has(product.slug));
         } else {
             setLocalIsWishlisted(isWishlist);
         }
-    }, [session?.user, isWishlist, product.slug, guestWishlist.slugs]);
+    }, [isLoggedIn, isWishlist, product.slug, guestWishlist.slugs]);
 
 
     const handleAddToCart = async (e: React.MouseEvent) => {
@@ -71,7 +69,7 @@ export default function ProductCard({ product, isWishlist, isFirstOrder = false 
         e.stopPropagation();
 
         // Guest user → localStorage wishlist
-        if (!session?.user) {
+        if (!isLoggedIn) {
             const added = guestWishlist.toggle(product.slug);
             setLocalIsWishlisted(added);
             if (added) {

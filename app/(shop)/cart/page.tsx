@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getCart } from "@/lib/data/cart";
 import { getOrders } from "@/lib/data/order";
+import { getSession } from "@/lib/session";
 import CartHero from "@/components/Cart/CartHero";
 import CartList from "@/components/Cart/CartList";
 import { Suspense } from "react";
@@ -13,13 +14,18 @@ export const metadata: Metadata = {
 
 async function CartContent() {
   await headers();
-  const res = await getCart();
+  const [session, res, ordersData] = await Promise.all([
+    getSession(),
+    getCart(),
+    getOrders(),
+  ]);
   const items = res?.items ?? [];
-  const { total: pastOrdersCount } = await getOrders();
+  const pastOrdersCount = ordersData.total;
+  const isLoggedIn = !!session?.user;
   return (
     <>
       <CartHero itemCount={items.length} />
-      <CartList initialItems={items} pastOrdersCount={pastOrdersCount} />
+      <CartList initialItems={items} pastOrdersCount={pastOrdersCount} isLoggedIn={isLoggedIn} />
     </>
   );
 }

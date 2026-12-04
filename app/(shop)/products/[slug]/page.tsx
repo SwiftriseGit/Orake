@@ -13,6 +13,7 @@ import { bodyFont } from "@/lib/fonts";
 import { Suspense } from "react";
 
 import { getOrders } from "@/lib/data/order";
+import { getSession } from "@/lib/session";
 
 async function ProductDetailsContent({ params }: { params: Promise<{ slug: string }> }) {
     const resolvedParams = await params;
@@ -23,10 +24,14 @@ async function ProductDetailsContent({ params }: { params: Promise<{ slug: strin
         return notFound();
     }
 
-    // Fetch product reviews, wishlist status, and orders
-    const wishlistItems = await getUserWishlist();
-    const reviews = await getProductReviews(product._id);
-    const ordersData = await getOrders();
+    // Fetch session, product reviews, wishlist status, and orders
+    const [session, wishlistItems, reviews, ordersData] = await Promise.all([
+        getSession(),
+        getUserWishlist(),
+        getProductReviews(product._id),
+        getOrders(),
+    ]);
+    const isLoggedIn = !!session?.user;
     const isFirstOrder = ordersData.total === 0;
     
     const isWishlisted = wishlistItems.includes(product._id.toString());
@@ -51,7 +56,7 @@ async function ProductDetailsContent({ params }: { params: Promise<{ slug: strin
                 <ProductGallery galleryImages={galleryImages} productName={product.name} />
 
                 {/* RIGHT: Product Info */}
-                <ProductInfo product={product} relatedProduct={relatedProduct} initialIsWishlisted={isWishlisted} isFirstOrder={isFirstOrder} />
+                <ProductInfo product={product} relatedProduct={relatedProduct} initialIsWishlisted={isWishlisted} isFirstOrder={isFirstOrder} isLoggedIn={isLoggedIn} />
             </div>
 
             {/* Bottom Info Tabs */}

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { ShoppingCart, User, Heart, Menu, X, LogIn } from "lucide-react";
-import { authClient } from "@/lib/auth-client";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useCartWishlistStore } from "@/store/useCartWishlistStore";
 import { getCartCount } from "@/actions/cart";
@@ -22,10 +21,9 @@ const navLinks = [
   { path: "/blog", label: "Blogs" },
 ];
 
-export default function Navbar() {
+export default function Navbar({ initialIsAuthenticated = false }: { initialIsAuthenticated?: boolean }) {
   const pathname = usePathname();
-  const session = authClient.useSession();
-  const isAuthenticated = !!session.data?.user;
+  const isAuthenticated = initialIsAuthenticated;
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { openAuthModal } = useAuthStore();

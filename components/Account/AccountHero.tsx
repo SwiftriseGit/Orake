@@ -1,10 +1,11 @@
-"use client";
 import { titleFont, textFont } from "@/lib/fonts";
-import { authClient } from "@/lib/auth-client";
 
-export default function AccountHero() {
-  const session = authClient.useSession();
+interface AccountHeroProps {
+  name?: string | null;
+  email?: string | null;
+}
 
+export default function AccountHero({ name, email }: AccountHeroProps) {
   return (
     <div className="relative bg-gradient-to-b from-[#15161b] via-[#1a1b22] to-[#15161b] pt-32 pb-16 md:pt-40 md:pb-20 px-6 text-center overflow-hidden">
       <div className="absolute inset-0 pointer-events-none">
@@ -13,10 +14,10 @@ export default function AccountHero() {
       </div>
       <div className="relative z-10">
         <h1 className={`${titleFont.className} text-4xl md:text-5xl text-white tracking-tight uppercase leading-none`}>
-          {session.data?.user?.name || "Welcome"}
+          {name || "Welcome"}
         </h1>
         <p className={`${textFont.className} text-gray-400 text-sm tracking-[0.2em] uppercase mt-2`}>
-          {session.data?.user?.email || "Loading..."}
+          {email || "Loading..."}
         </p>
       </div>
     </div>
