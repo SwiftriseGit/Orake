@@ -1,18 +1,26 @@
 import { headers } from "next/headers";
-import PasskeyGate from "@/components/admin/PasskeyGate";
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/session";
 import AdminClientLayout from "./AdminClientLayout";
 import { Suspense } from "react";
 
 async function AdminDynamicShell({ children }: { children: React.ReactNode }) {
   // Force dynamic rendering for all admin subroutes by accessing request headers.
   await headers();
+  const session = await getSession();
+
+  if (!session?.user) {
+    redirect("/?auth=login&redirect=/admin");
+  }
+
+  if ((session.user as any).role !== "admin") {
+    redirect("/account");
+  }
 
   return (
-    <PasskeyGate>
-      <AdminClientLayout>
-        {children}
-      </AdminClientLayout>
-    </PasskeyGate>
+    <AdminClientLayout>
+      {children}
+    </AdminClientLayout>
   );
 }
 

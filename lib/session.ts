@@ -16,3 +16,14 @@ export async function getSession() {
   
   return session;
 }
+
+/**
+ * Ensure the caller has an active session with role === "admin".
+ */
+export async function requireAdmin() {
+  const session = await getSession();
+  if (!session?.user || (session.user as any).role !== "admin") {
+    throw new Error("Unauthorized: Admin access required");
+  }
+  return session;
+}

@@ -29,11 +29,13 @@ const tabs = [
 interface AccountTabsProps {
   initialAddresses: any[];
   initialOrders: any[];
+  userRole?: string;
 }
 
 export default function AccountTabs({
   initialAddresses,
   initialOrders,
+  userRole = "user",
 }: AccountTabsProps) {
   const [activeTab, setActiveTab] = useState("profile");
 
@@ -58,7 +60,7 @@ export default function AccountTabs({
         </div>
 
         <Suspense fallback={<TabSkeleton />}>
-          {activeTab === "profile" && <ProfileTab />}
+          {activeTab === "profile" && <ProfileTab userRole={userRole} />}
           {activeTab === "addresses" && <AddressesTab initialAddresses={initialAddresses} />}
           {activeTab === "orders" && (
             <OrdersTab initialOrders={initialOrders} />

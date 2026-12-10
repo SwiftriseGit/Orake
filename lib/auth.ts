@@ -103,11 +103,13 @@ export const auth = betterAuth({
         type: "string",
         required: false,
         defaultValue: "user",
+        input: false,
       },
       isDelete: {
         type: "boolean",
         required: false,
         defaultValue: false,
+        input: false,
       },
     },
   },

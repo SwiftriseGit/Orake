@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-const protectedRoutes = ["/account", "/orders", "/checkout"];
+const protectedRoutes = ["/account", "/orders", "/checkout", "/admin"];
 const MAINTENANCE_MODE = true;
 
 export default function middleware(req: NextRequest) {

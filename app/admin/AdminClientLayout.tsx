@@ -5,8 +5,9 @@ import { usePathname } from "next/navigation";
 import { titleFont, textFont } from "@/lib/fonts";
 import {
   LayoutDashboard, Package, ShoppingCart, Users, Settings, LogOut,
-  Menu, X, ChevronDown, Bell
+  Menu, X, User
 } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
 
 
 const navItems = [
@@ -72,12 +73,22 @@ export default function AdminClientLayout({
 
         {/* Bottom — fixed at bottom */}
         <div className="px-4 py-4 border-t border-white/5 shrink-0">
+          <Link href="/account" className={`${textFont.className} flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold uppercase tracking-wider text-gray-400 hover:text-white hover:bg-white/5 transition-all`}>
+            <User size={18} strokeWidth={1.5} />
+            My Account
+          </Link>
           <Link href="/" target="_blank" className={`${textFont.className} flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold uppercase tracking-wider text-gray-500 hover:text-white hover:bg-white/5 transition-all`}>
             <span className="text-xs">🌐</span> View Store
           </Link>
-          <button onClick={() => window.location.reload()} className={`${textFont.className} flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold uppercase tracking-wider text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-all w-full`}>
+          <button
+            onClick={async () => {
+              await authClient.signOut();
+              window.location.href = "/";
+            }}
+            className={`${textFont.className} flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold uppercase tracking-wider text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-all w-full`}
+          >
             <LogOut size={18} strokeWidth={1.5} />
-            Lock Panel
+            Sign Out
           </button>
         </div>
       </aside>

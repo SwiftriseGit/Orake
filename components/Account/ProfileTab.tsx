@@ -1,16 +1,20 @@
 "use client";
 import { useState, useEffect } from "react";
-import { User, Mail, Phone, Check, Loader2 } from "lucide-react";
+import Link from "next/link";
+import { User, Mail, Phone, Check, Loader2, ShieldCheck, ArrowRight } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { titleFont, textFont } from "@/lib/fonts";
 
 
-export default function ProfileTab() {
+export default function ProfileTab({ userRole = "user" }: { userRole?: string }) {
   const session = authClient.useSession();
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const activeRole = session.data?.user ? (session.data.user as any).role : userRole;
+  const isAdmin = activeRole === "admin";
   const { register, handleSubmit, reset, watch, formState: { errors } } = useForm({
     defaultValues: {
       name: "",
@@ -47,15 +51,43 @@ export default function ProfileTab() {
         setSaved(true);
         setTimeout(() => setSaved(false), 2000);
       }
-    } catch (err) {
-      toast.error("Something went wrong");
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to update profile");
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="bg-white border border-gray-200 rounded-[2rem] p-8 sm:p-10 shadow-[0_20px_50px_rgba(0,0,0,0.06)]">
+    <div className="space-y-6">
+      {isAdmin && (
+        <div className="bg-[#15161b] text-white rounded-[2rem] p-6 sm:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.08)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-[#c25b5e]/20 text-[#c25b5e] flex items-center justify-center shrink-0">
+              <ShieldCheck size={22} />
+            </div>
+            <div>
+              <p className={`${textFont.className} text-[10px] font-bold uppercase tracking-[0.22em] text-[#c25b5e]`}>
+                Administrator Access
+              </p>
+              <h3 className={`${titleFont.className} text-xl sm:text-2xl uppercase tracking-wide text-white`}>
+                Admin Dashboard
+              </h3>
+              <p className={`${textFont.className} text-xs text-gray-400 mt-0.5`}>
+                Manage products, orders, tracking links, and users.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/admin"
+            className={`${textFont.className} inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs font-bold uppercase tracking-widest bg-[#c25b5e] hover:bg-[#de3e4f] text-white transition-all shadow-lg shadow-[#c25b5e]/25 shrink-0`}
+          >
+            Go to Admin Panel <ArrowRight size={14} />
+          </Link>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit(onSubmit)} className="bg-white border border-gray-200 rounded-[2rem] p-8 sm:p-10 shadow-[0_20px_50px_rgba(0,0,0,0.06)]">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
         <h3 className={`${titleFont.className} text-2xl uppercase tracking-wide text-[#15161b]`}>
           Personal Info
@@ -107,5 +139,6 @@ export default function ProfileTab() {
         </div>
       </div>
     </form>
+    </div>
   );
 }

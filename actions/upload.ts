@@ -1,10 +1,12 @@
 "use server";
 
 import { cloudinary } from "@/lib/cloudinary";
+import { requireAdmin } from "@/lib/session";
 import { v4 as uuid } from "uuid";
 
 export async function uploadImageAction(formData: FormData): Promise<{ success: boolean; url?: string; publicId?: string; error?: string }> {
   try {
+    await requireAdmin();
     const file = formData.get("file") as File;
     if (!file) {
       return { success: false, error: "No file provided" };
@@ -55,6 +57,7 @@ export async function uploadImageAction(formData: FormData): Promise<{ success: 
 
 export async function deleteImageAction(publicId: string): Promise<{ success: boolean; error?: string }> {
   try {
+    await requireAdmin();
     if (!publicId) return { success: false, error: "No publicId provided" };
     
     return new Promise((resolve) => {

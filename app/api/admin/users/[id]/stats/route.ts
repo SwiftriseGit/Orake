@@ -1,11 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserStats } from "@/lib/data/admin-users";
+import { getSession } from "@/lib/session";
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const session = await getSession();
+    if (!session?.user || (session.user as any).role !== "admin") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+    }
+
     const { id } = await params;
     if (!id) {
       return NextResponse.json({ error: "Missing user ID" }, { status: 400 });

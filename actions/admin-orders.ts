@@ -3,9 +3,11 @@
 import { connectDB } from "@/lib/db";
 import { Order } from "@/models/Order";
 import { updateTag } from "next/cache";
+import { requireAdmin } from "@/lib/session";
 import type { OrderStatus } from "@/lib/data/admin-orders";
 
 export async function updateOrderStatus(id: string, status: OrderStatus, trackingLink?: string) {
+  await requireAdmin();
   await connectDB();
 
   const updateData: any = { status };
@@ -31,6 +33,7 @@ export async function updateOrderStatus(id: string, status: OrderStatus, trackin
 }
 
 export async function updateOrderTrackingLink(id: string, trackingLink: string) {
+  await requireAdmin();
   await connectDB();
   await Order.findByIdAndUpdate(id, { trackingLink: trackingLink.trim() }, { new: true });
   updateTag("admin-orders");
@@ -40,6 +43,7 @@ export async function updateOrderTrackingLink(id: string, trackingLink: string) 
 }
 
 export async function updateOrderPaymentStatus(id: string, isPaid: boolean) {
+  await requireAdmin();
   await connectDB();
   const updateData: any = {
     isPaid,

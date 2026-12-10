@@ -20,7 +20,8 @@ async function AccountHeroWrapper() {
 
 async function AccountContent() {
   await headers();
-  const [addresses, ordersData] = await Promise.all([
+  const [session, addresses, ordersData] = await Promise.all([
+    getSession(),
     getAddresses(),
     getOrders(),
   ]);
@@ -29,6 +30,7 @@ async function AccountContent() {
     <AccountTabs
       initialAddresses={addresses}
       initialOrders={ordersData.orders}
+      userRole={(session?.user as any)?.role || "user"}
     />
   );
 }

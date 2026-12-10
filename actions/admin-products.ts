@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import { Product } from "@/models/Product";
 import { updateTag } from "next/cache";
 import { deleteImageAction } from "./upload";
+import { requireAdmin } from "@/lib/session";
 
 
 
@@ -15,6 +16,7 @@ export async function createProduct(data: {
   size?: string; isFeatured?: boolean;
 }) {
   try {
+    await requireAdmin();
     await connectDB();
     const slug = data.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
     await new Product({ ...data, slug }).save();
@@ -38,6 +40,7 @@ export async function updateProduct(id: string, data: {
   size?: string; isFeatured?: boolean;
 }) {
   try {
+    await requireAdmin();
     await connectDB();
     const oldProduct = await Product.findById(id);
     
@@ -72,6 +75,7 @@ export async function updateProduct(id: string, data: {
 }
 
 export async function deleteProduct(id: string) {
+  await requireAdmin();
   await connectDB();
   const product = await Product.findById(id);
   

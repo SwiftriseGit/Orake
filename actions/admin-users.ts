@@ -8,9 +8,11 @@ import { Wishlist } from "@/models/Wishlist";
 import { Address } from "@/models/Address";
 import { ObjectId } from "mongodb";
 import { updateTag } from "next/cache";
+import { requireAdmin } from "@/lib/session";
 
 export async function softDeleteUser(userId: string): Promise<{ success: boolean; message: string }> {
   try {
+    await requireAdmin();
     const db = await getDb();
 
     const result = await db.collection("user").updateOne(
@@ -43,6 +45,7 @@ export async function softDeleteUser(userId: string): Promise<{ success: boolean
 
 export async function restoreUser(userId: string): Promise<{ success: boolean; message: string }> {
   try {
+    await requireAdmin();
     const db = await getDb();
     const result = await db.collection("user").updateOne(
       { _id: new ObjectId(userId) },
