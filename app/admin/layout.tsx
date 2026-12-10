@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
+import { isAdminRole } from "@/lib/roles";
 import AdminClientLayout from "./AdminClientLayout";
 import { Suspense } from "react";
 
@@ -13,7 +14,7 @@ async function AdminDynamicShell({ children }: { children: React.ReactNode }) {
     redirect("/?auth=login&redirect=/admin");
   }
 
-  if ((session.user as any).role !== "admin") {
+  if (!isAdminRole((session.user as any).role)) {
     redirect("/account");
   }
 

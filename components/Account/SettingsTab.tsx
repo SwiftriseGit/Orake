@@ -1,7 +1,10 @@
 "use client";
 import { useState } from "react";
 import { Loader2, AlertTriangle } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { authClient, getAuthErrorMessage } from "@/lib/auth-client";
+import { deleteMyAccount } from "@/actions/account";
+import { useCartWishlistStore } from "@/store/useCartWishlistStore";
 import { toast } from "sonner";
 import { titleFont, textFont } from "@/lib/fonts";
 
@@ -9,21 +12,25 @@ import { titleFont, textFont } from "@/lib/fonts";
 export default function SettingsTab() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const queryClient = useQueryClient();
+  const { setCartCount, setWishlistCount } = useCartWishlistStore();
 
   const handleDeleteAccount = async () => {
     setDeleting(true);
     try {
-      const { error } = await authClient.deleteUser();
+      const res = await deleteMyAccount();
 
-      if (error) {
-        toast.error(getAuthErrorMessage(error, "Failed to delete account."));
-      } else {
-        toast.success("Account deleted. Goodbye!");
-        setTimeout(async () => {
-          await authClient.signOut();
-          window.location.href = "/";
-        }, 1500);
+      if (!res.success) {
+        toast.error(res.error || "Failed to delete account.");
+        return;
       }
+
+      setCartCount(0);
+      setWishlistCount(0);
+      queryClient.clear();
+      await authClient.signOut().catch(() => {});
+      toast.success("Account deleted. Goodbye!");
+      window.location.href = "/";
     } catch (err) {
       toast.error(getAuthErrorMessage(err, "Failed to delete account. Please try again."));
     } finally {
@@ -48,7 +55,7 @@ export default function SettingsTab() {
             Danger Zone
           </h4>
           <p className={`${textFont.className} text-gray-400 text-sm mb-4`}>
-            Once you delete your account, there&apos;s no going back. All your data will be permanently removed.
+            Deleting your account deactivates your login and permanently removes all your orders, saved addresses, cart, wishlist, and reviews.
           </p>
           <button
             onClick={() => setShowDeleteConfirm(true)}
@@ -71,7 +78,7 @@ export default function SettingsTab() {
                 Delete Account?
               </h3>
               <p className={`${textFont.className} text-gray-400 text-sm mb-8 leading-relaxed`}>
-                This action cannot be undone. Your account and all associated data will be permanently removed. You will be logged out immediately.
+                This action cannot be undone. All your orders, saved addresses, cart, wishlist, and reviews will be permanently deleted and you will be signed out immediately.
               </p>
               <div className="flex gap-3 w-full">
                 <button

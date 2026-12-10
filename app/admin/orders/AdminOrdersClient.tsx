@@ -1,138 +1,196 @@
 "use client";
-import { useState, useTransition } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Search, Eye, Package, Truck, CheckCircle, Clock, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { useState, useEffect } from "react";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Search, Eye, Package, Truck, Clock, X, ExternalLink, XCircle } from "lucide-react";
+import { toast } from "sonner";
+import Link from "next/link";
 import { adminTitleFont as tf, adminTextFont as tx } from "@/lib/fonts";
-import { updateOrderStatus, updateOrderPaymentStatus, updateOrderTrackingLink } from "@/actions/admin-orders";
-import type { AdminOrder } from "@/lib/data/admin-orders";
-import { useDebounce } from "@/hooks/useDebounce";
-import { useEffect } from "react";
+import { approveAndRefundCancellation, updateOrderTrackingLink } from "@/actions/admin-orders";
+import type { AdminOrder, OrderFilters } from "@/lib/data/admin-orders";
+import {
+  getOrderFulfillmentStage,
+  type DerivedOrderStage,
+  type FulfillmentFilter,
+} from "@/lib/order-state";
+import {
+  adminKeys,
+  adminOrdersQueryOptions,
+  normalizeOrderFilters,
+} from "@/lib/queries/admin";
+import { useDebouncedCallback } from "@/hooks/useDebounce";
+import Pagination from "@/components/admin/Pagination";
+import { AdminTableSkeleton } from "@/components/admin/AdminSkeletons";
 
-const ORDER_STATUSES = ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"] as const;
-const STATUS_COLORS: Record<string, string> = { Pending: "bg-gray-100 text-gray-600", Processing: "bg-yellow-100 text-yellow-700", Shipped: "bg-blue-100 text-blue-700", Delivered: "bg-green-100 text-green-700", Cancelled: "bg-red-100 text-red-600" };
-const STATUS_ICONS: Record<string, any> = { Pending: Clock, Processing: Package, Shipped: Truck, Delivered: CheckCircle, Cancelled: X };
+const FULFILLMENT_TABS: {
+  key: FulfillmentFilter;
+  label: string;
+  icon?: any;
+}[] = [
+  { key: "all", label: "All" },
+  { key: "needs_tracking", label: "Needs Tracking", icon: Clock },
+  { key: "dispatched", label: "Dispatched", icon: Truck },
+  { key: "cancelled", label: "Cancelled", icon: X },
+];
 
-function Pagination({ page, totalPages, total, onPage }: { page: number; totalPages: number; total: number; onPage: (p: number) => void }) {
-  if (totalPages <= 1) return null;
-  return (
-    <div className={`${tx.className} flex items-center justify-between px-5 py-3 border-t border-gray-100`}>
-      <span className="text-xs text-gray-400">{total} order{total !== 1 ? "s" : ""}</span>
-      <div className="flex items-center gap-1">
-        <button onClick={() => onPage(page - 1)} disabled={page <= 1} className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"><ChevronLeft size={14} /></button>
-        <span className="text-xs font-semibold text-gray-600 px-2">{page} / {totalPages}</span>
-        <button onClick={() => onPage(page + 1)} disabled={page >= totalPages} className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-400 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed"><ChevronRight size={14} /></button>
-      </div>
-    </div>
-  );
+const STAGE_UI: Record<
+  DerivedOrderStage,
+  { label: string; color: string; icon: any }
+> = {
+  preparing: {
+    label: "Needs Tracking",
+    color: "bg-amber-100 text-amber-700",
+    icon: Clock,
+  },
+  dispatched: {
+    label: "Dispatched",
+    color: "bg-emerald-100 text-emerald-700",
+    icon: Truck,
+  },
+  cancelled: {
+    label: "Cancelled",
+    color: "bg-red-100 text-red-600",
+    icon: X,
+  },
+};
+
+function syncUrl(filters: ReturnType<typeof normalizeOrderFilters>) {
+  const url = new URL(window.location.href);
+  if (filters.search) url.searchParams.set("search", filters.search);
+  else url.searchParams.delete("search");
+
+  if (filters.fulfillment && filters.fulfillment !== "all") {
+    url.searchParams.set("fulfillment", filters.fulfillment);
+  } else {
+    url.searchParams.delete("fulfillment");
+  }
+
+  if (filters.page > 1) url.searchParams.set("page", String(filters.page));
+  else url.searchParams.delete("page");
+
+  const qs = url.searchParams.toString();
+  const nextUrl = qs ? `${url.pathname}?${qs}` : url.pathname;
+  if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
+    window.history.replaceState(null, "", nextUrl);
+  }
 }
 
-export default function AdminOrdersClient({ 
-  initialOrders, 
-  total, 
-  totalPages, 
-  currentPage,
-  currentSearch,
-  currentStatus
-}: { 
-  initialOrders: AdminOrder[];
-  total: number;
-  totalPages: number;
-  currentPage: number;
-  currentSearch: string;
-  currentStatus: string;
+export default function AdminOrdersClient({
+  initialFilters,
+}: {
+  initialFilters: Required<OrderFilters>;
 }) {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const [isPending, startTransition] = useTransition();
-
-  const [optimisticOrders, setOptimisticOrders] = useState<AdminOrder[]>(initialOrders);
+  const queryClient = useQueryClient();
+  const [filters, setFilters] = useState(() => normalizeOrderFilters(initialFilters));
+  const [searchValue, setSearchValue] = useState(filters.search);
   const [viewOrder, setViewOrder] = useState<AdminOrder | null>(null);
   const [trackingInput, setTrackingInput] = useState("");
-  const [isSavingTracking, setIsSavingTracking] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
-  const [searchValue, setSearchValue] = useState(currentSearch);
-  const debouncedSearch = useDebounce(searchValue, 350);
+  const { data, isPending, isFetching } = useQuery({
+    ...adminOrdersQueryOptions(filters),
+    placeholderData: keepPreviousData,
+  });
+
+  const updateFilters = (patch: Partial<OrderFilters>) => {
+    setFilters((prev) => normalizeOrderFilters({ ...prev, ...patch }));
+  };
+
+  const applyDebouncedSearch = useDebouncedCallback((value: string) => {
+    setFilters((prev) => {
+      const trimmed = value.trim();
+      if (trimmed === prev.search) return prev;
+      return normalizeOrderFilters({ ...prev, search: trimmed, page: 1 });
+    });
+  }, 350);
+
+  const handleSearchChange = (value: string) => {
+    setSearchValue(value);
+    if (!value.trim()) {
+      setFilters((prev) =>
+        prev.search === "" ? prev : normalizeOrderFilters({ ...prev, search: "", page: 1 })
+      );
+      return;
+    }
+    applyDebouncedSearch(value);
+  };
 
   useEffect(() => {
-    setOptimisticOrders(initialOrders);
-  }, [initialOrders]);
+    syncUrl(filters);
+  }, [filters]);
+
+  const trackingMutation = useMutation({
+    mutationFn: ({ id, link }: { id: string; link: string }) =>
+      updateOrderTrackingLink(id, link),
+    onSuccess: (res, { id, link }) => {
+      if (!res?.success) {
+        toast.error(res?.error || "Failed to update tracking link");
+        return;
+      }
+      const trimmed = link.trim();
+      setViewOrder((p) =>
+        p && p._id === id
+          ? {
+              ...p,
+              trackingLink: trimmed,
+              dispatchedAt: trimmed ? p.dispatchedAt || new Date().toISOString() : undefined,
+            }
+          : p
+      );
+      toast.success(
+        trimmed
+          ? "Tracking link saved & customer notified"
+          : "Tracking link removed"
+      );
+      queryClient.invalidateQueries({ queryKey: adminKeys.all });
+    },
+    onError: () => {
+      toast.error("Failed to update tracking link");
+    },
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: (id: string) => approveAndRefundCancellation(id),
+    onSuccess: (res, id) => {
+      if (!res?.success) {
+        toast.error(res?.error || "Failed to initiate Razorpay refund");
+        return;
+      }
+      setViewOrder((p) =>
+        p && p._id === id
+          ? {
+              ...p,
+              isCancelled: true,
+              cancellationStatus: "APPROVED",
+              refundStatus: "PENDING",
+            }
+          : p
+      );
+      setConfirmCancel(false);
+      toast.success(res.message || "Order cancelled & refund initiated");
+      queryClient.invalidateQueries({ queryKey: adminKeys.all });
+    },
+    onError: () => {
+      toast.error("Failed to cancel & refund order");
+    },
+  });
+
+  if (isPending && !data) {
+    return <AdminTableSkeleton filtersCount={4} />;
+  }
+
+  const orders = data?.orders ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = data?.totalPages ?? 1;
+  const currentPage = data?.page ?? filters.page;
+  const isMutating = trackingMutation.isPending || cancelMutation.isPending;
 
   const handleOpenOrder = (order: AdminOrder) => {
     setViewOrder(order);
     setTrackingInput(order.trackingLink || "");
+    setConfirmCancel(false);
   };
 
-  const handleSaveTrackingLink = async () => {
-    if (!viewOrder) return;
-    setIsSavingTracking(true);
-    try {
-      await updateOrderTrackingLink(viewOrder._id, trackingInput);
-      setViewOrder(p => p ? { ...p, trackingLink: trackingInput } : null);
-      setOptimisticOrders(prev => prev.map(o => o._id === viewOrder._id ? { ...o, trackingLink: trackingInput } : o));
-    } catch (e) {
-      console.error("Failed to update tracking link:", e);
-    } finally {
-      setIsSavingTracking(false);
-    }
-  };
-
-  useEffect(() => {
-    if (debouncedSearch !== currentSearch) {
-      updateURL({ search: debouncedSearch, page: 1 });
-    }
-  }, [debouncedSearch]);
-
-  const updateURL = (updates: Record<string, string | number | null>) => {
-    const params = new URLSearchParams(searchParams.toString());
-    let hasChanges = false;
-    
-    Object.entries(updates).forEach(([key, value]) => {
-      if (value === null || value === "" || value === "All") {
-        if (params.has(key)) { params.delete(key); hasChanges = true; }
-      } else {
-        if (params.get(key) !== String(value)) { params.set(key, String(value)); hasChanges = true; }
-      }
-    });
-
-    if (hasChanges) {
-      startTransition(() => {
-        router.push(`?${params.toString()}`);
-      });
-    }
-  };
-
-  const handleStatusUpdate = (id: string, status: string) => {
-    const isDelivered = status === "Delivered";
-    setOptimisticOrders(prev => prev.map(o => o._id === id ? { 
-      ...o, 
-      status: status as AdminOrder["status"],
-      isDelivered,
-      isPaid: isDelivered ? true : o.isPaid 
-    } : o));
-    if (viewOrder?._id === id) {
-      setViewOrder(p => p ? { 
-        ...p, 
-        status: status as AdminOrder["status"],
-        isDelivered,
-        isPaid: isDelivered ? true : p.isPaid 
-      } : null);
-    }
-    
-    startTransition(async () => {
-      await updateOrderStatus(id, status as any);
-    });
-  };
-
-  const handlePaymentToggle = (id: string, currentPaid: boolean) => {
-    const nextPaid = !currentPaid;
-    setOptimisticOrders(prev => prev.map(o => o._id === id ? { ...o, isPaid: nextPaid } : o));
-    if (viewOrder?._id === id) {
-      setViewOrder(p => p ? { ...p, isPaid: nextPaid } : null);
-    }
-    startTransition(async () => {
-      await updateOrderPaymentStatus(id, nextPaid);
-    });
-  };
+  const modalStage = viewOrder ? getOrderFulfillmentStage(viewOrder) : null;
 
   return (
     <div className="flex flex-col h-full gap-4">
@@ -140,23 +198,40 @@ export default function AdminOrdersClient({
         <div>
           <h1 className={`${tf.className} text-2xl md:text-3xl uppercase tracking-wide text-[#15161b]`}>Orders</h1>
           <p className={`${tx.className} text-gray-400 text-xs uppercase tracking-wider mt-0.5`}>
-            {isPending ? "Updating…" : `${total} order${total !== 1 ? "s" : ""}`}
+            {isFetching || isMutating ? "Updating…" : `${total} order${total !== 1 ? "s" : ""}`}
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative max-w-sm">
             <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input type="text" placeholder="Customer name or email…" value={searchValue} onChange={e => setSearchValue(e.target.value)}
-              className={`${tx.className} w-full bg-white border border-gray-200 pl-9 pr-8 py-2 rounded-xl text-sm placeholder-gray-400 focus:border-[#c25b5e] focus:outline-none`} />
-            {searchValue && <button onClick={() => setSearchValue("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={12} /></button>}
+            <input
+              type="text"
+              placeholder="Order #, name, email or phone…"
+              value={searchValue}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              className={`${tx.className} w-full bg-white border border-gray-200 pl-9 pr-8 py-2 rounded-xl text-sm placeholder-gray-400 focus:border-[#c25b5e] focus:outline-none`}
+            />
+            {searchValue && (
+              <button onClick={() => handleSearchChange("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                <X size={12} />
+              </button>
+            )}
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {["All", ...ORDER_STATUSES].map(s => {
-              const Icon = STATUS_ICONS[s];
+            {FULFILLMENT_TABS.map((tab) => {
+              const Icon = tab.icon;
               return (
-                <button key={s} onClick={() => updateURL({ status: s, page: 1 })}
-                  className={`${tx.className} flex items-center gap-1.5 px-3 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest border transition-all ${currentStatus === s ? "bg-[#15161b] text-white border-[#15161b]" : "bg-white text-gray-500 border-gray-200 hover:border-gray-400"}`}>
-                  {Icon && <Icon size={9} />}{s}
+                <button
+                  key={tab.key}
+                  onClick={() => updateFilters({ fulfillment: tab.key, page: 1 })}
+                  className={`${tx.className} flex items-center gap-1.5 px-3 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest border transition-all ${
+                    filters.fulfillment === tab.key
+                      ? "bg-[#15161b] text-white border-[#15161b]"
+                      : "bg-white text-gray-500 border-gray-200 hover:border-gray-400"
+                  }`}
+                >
+                  {Icon && <Icon size={9} />}
+                  {tab.label}
                 </button>
               );
             })}
@@ -164,22 +239,33 @@ export default function AdminOrdersClient({
         </div>
       </div>
 
-      <div className={`flex-1 min-h-0 bg-white rounded-2xl border border-gray-100 shadow-sm flex flex-col overflow-hidden transition-opacity ${isPending ? 'opacity-60' : 'opacity-100'}`}>
+      <div className={`flex-1 min-h-0 bg-white rounded-2xl border border-gray-100 shadow-sm flex flex-col overflow-hidden transition-opacity ${isFetching ? "opacity-70" : "opacity-100"}`}>
         <div className="flex-1 overflow-y-auto overflow-x-auto">
-          {optimisticOrders.length === 0 ? (
-            <div className="flex items-center justify-center h-40"><p className={`${tx.className} text-sm text-gray-400`}>No orders found</p></div>
+          {orders.length === 0 ? (
+            <div className="flex items-center justify-center h-40">
+              <p className={`${tx.className} text-sm text-gray-400`}>No orders found</p>
+            </div>
           ) : (
             <table className="w-full min-w-[640px]">
               <thead className="sticky top-0 z-10">
                 <tr className="bg-gray-50/90 backdrop-blur-sm border-b border-gray-100">
-                  {["Order #", "Customer", "Items", "Total", "Payment", "Status", "Date", ""].map(h => (
-                    <th key={h} className={`${tx.className} text-left px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400 whitespace-nowrap`}>{h}</th>
+                  {["Order #", "Customer", "Items", "Total", "Tracking", "Date", ""].map((h) => (
+                    <th key={h} className={`${tx.className} text-left px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400 whitespace-nowrap`}>
+                      {h}
+                    </th>
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
-                {optimisticOrders.map(order => {
-                  const StatusIcon = STATUS_ICONS[order.status] || Package;
+                {orders.map((order) => {
+                  const stage = getOrderFulfillmentStage(order);
+                  const badge = STAGE_UI[stage] || {
+                    label: "Needs Tracking",
+                    color: "bg-gray-100 text-gray-600",
+                    icon: Package,
+                  };
+                  const StageIcon = badge.icon;
+
                   return (
                     <tr key={order._id} className="hover:bg-gray-50/60 transition-colors">
                       <td className="px-5 py-3">
@@ -191,21 +277,40 @@ export default function AdminOrdersClient({
                         <p className={`${tx.className} text-sm font-semibold text-[#15161b]`}>{order.customerName || "Unknown"}</p>
                         <p className={`${tx.className} text-[11px] text-gray-400`}>{order.customerEmail}</p>
                       </td>
-                      <td className={`${tx.className} px-5 py-3 text-xs text-gray-500`}>{order.orderItems?.length} item{order.orderItems?.length !== 1 ? "s" : ""}</td>
-                      <td className={`${tx.className} px-5 py-3 text-sm font-bold text-[#15161b]`}>₹{order.totalPrice?.toLocaleString("en-IN")}</td>
-                      <td className="px-5 py-3">
-                        <span className={`${tx.className} text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full ${order.isPaid ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"}`}>{order.isPaid ? "Paid" : "COD"}</span>
+                      <td className={`${tx.className} px-5 py-3 text-xs text-gray-500`}>
+                        {order.orderItems?.length} item{order.orderItems?.length !== 1 ? "s" : ""}
+                      </td>
+                      <td className={`${tx.className} px-5 py-3 text-sm font-bold text-[#15161b]`}>
+                        ₹{order.totalPrice?.toLocaleString("en-IN")}
                       </td>
                       <td className="px-5 py-3">
-                        <span className={`${tx.className} text-[9px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full flex items-center gap-1 w-fit ${STATUS_COLORS[order.status]}`}>
-                          <StatusIcon size={9} /> {order.status}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className={`${tx.className} text-[9px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full flex items-center gap-1 w-fit ${badge.color}`}>
+                            <StageIcon size={9} /> {badge.label}
+                          </span>
+                          {order.cancellationStatus === "PENDING" && (
+                            <span className={`${tx.className} text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-100 text-amber-800`}>
+                              Cancel Req
+                            </span>
+                          )}
+                          {order.refundStatus === "PROCESSED" && (
+                            <span className={`${tx.className} text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700`}>
+                              Refunded
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className={`${tx.className} px-5 py-3 text-xs text-gray-400 whitespace-nowrap`}>
                         {new Date(order.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
                       </td>
                       <td className="px-5 py-3">
-                        <button onClick={() => handleOpenOrder(order)} className="w-8 h-8 rounded-lg bg-gray-100 text-gray-500 hover:bg-[#c25b5e] hover:text-white flex items-center justify-center transition-colors"><Eye size={13} /></button>
+                        <button
+                          onClick={() => handleOpenOrder(order)}
+                          className="w-8 h-8 rounded-lg bg-gray-100 text-gray-500 hover:bg-[#c25b5e] hover:text-white flex items-center justify-center transition-colors"
+                          title="Manage order & tracking"
+                        >
+                          <Eye size={13} />
+                        </button>
                       </td>
                     </tr>
                   );
@@ -214,25 +319,39 @@ export default function AdminOrdersClient({
             </table>
           )}
         </div>
-        <Pagination page={currentPage} totalPages={totalPages} total={total} onPage={(p) => updateURL({ page: p })} />
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          total={total}
+          itemLabel="order"
+          itemsPerPage={filters.limit}
+          onPage={(p) => updateFilters({ page: p })}
+        />
       </div>
 
-      {viewOrder && (
+      {viewOrder && modalStage && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={() => setViewOrder(null)}>
-          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl" onClick={e => e.stopPropagation()}>
+          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="sticky top-0 bg-white px-6 py-4 border-b border-gray-100 flex items-center justify-between z-10">
               <div>
                 <h3 className={`${tf.className} text-xl uppercase tracking-wide text-[#15161b]`}>Order Details</h3>
-                <p className={`${tx.className} text-xs text-[#c25b5e] font-mono font-bold mt-0.5`}>#{viewOrder.orderNumber || viewOrder._id}</p>
+                <p className={`${tx.className} text-xs text-[#c25b5e] font-mono font-bold mt-0.5`}>
+                  #{viewOrder.orderNumber || viewOrder._id}
+                </p>
               </div>
-              <button onClick={() => setViewOrder(null)} className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400 hover:text-[#15161b]"><X size={16} /></button>
+              <button onClick={() => setViewOrder(null)} className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400 hover:text-[#15161b]">
+                <X size={16} />
+              </button>
             </div>
             <div className="p-6 space-y-5">
               <div className="grid grid-cols-2 gap-4 bg-gray-50 rounded-2xl p-4">
                 <div>
                   <p className={`${tx.className} text-[10px] text-gray-400 uppercase tracking-widest mb-1`}>Customer</p>
                   <p className={`${tx.className} text-sm font-bold text-[#15161b]`}>{viewOrder.customerName || "Unknown"}</p>
-                  <p className={`${tx.className} text-xs text-gray-400`}>{viewOrder.customerEmail}</p>
+                  <p className={`${tx.className} text-xs text-gray-400 break-all`}>{viewOrder.customerEmail}</p>
+                  {viewOrder.customerPhone && (
+                    <p className={`${tx.className} text-xs text-gray-500 mt-0.5`}>{viewOrder.customerPhone}</p>
+                  )}
                 </div>
                 <div>
                   <p className={`${tx.className} text-[10px] text-gray-400 uppercase tracking-widest mb-1`}>Ship To</p>
@@ -241,6 +360,7 @@ export default function AdminOrdersClient({
                   </p>
                 </div>
               </div>
+
               <div>
                 <p className={`${tx.className} text-[10px] text-gray-400 uppercase tracking-widest mb-3`}>Items</p>
                 <div className="space-y-1">
@@ -263,85 +383,119 @@ export default function AdminOrdersClient({
                 </div>
               </div>
 
-              {/* Payment Status & Toggle */}
+              {/* Payment Summary */}
               <div className="flex items-center justify-between p-3.5 bg-gray-50 rounded-xl">
                 <div>
-                  <p className={`${tx.className} text-[10px] text-gray-400 uppercase tracking-widest`}>Payment Method: <span className="font-bold text-[#15161b]">{viewOrder.paymentMethod || "COD"}</span></p>
-                  <p className={`${tx.className} text-xs font-bold mt-0.5 ${viewOrder.isPaid ? "text-green-600" : "text-amber-600"}`}>
-                    {viewOrder.isPaid ? "✓ Paid" : "⏳ Unpaid (COD)"}
+                  <p className={`${tx.className} text-[10px] text-gray-400 uppercase tracking-widest`}>
+                    Payment Method: <span className="font-bold text-[#15161b]">Razorpay Online</span>
+                  </p>
+                  <p className={`${tx.className} text-xs font-bold mt-0.5 text-green-600`}>
+                    ✓ Paid
                   </p>
                 </div>
-                <button
-                  disabled={isPending}
-                  onClick={() => handlePaymentToggle(viewOrder._id, viewOrder.isPaid)}
-                  className={`${tx.className} px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest border transition-all ${
-                    viewOrder.isPaid
-                      ? "border-amber-200 text-amber-700 bg-amber-50 hover:bg-amber-100"
-                      : "border-green-200 text-green-700 bg-green-50 hover:bg-green-100"
-                  }`}
-                >
-                  {viewOrder.isPaid ? "Mark Unpaid" : "Mark Paid"}
-                </button>
+                <span className={`${tx.className} px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest ${STAGE_UI[modalStage].color}`}>
+                  {STAGE_UI[modalStage].label}
+                </span>
               </div>
+
+              {/* Cancellation Request Notice */}
+              {viewOrder.cancellationStatus === "PENDING" && (
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-center justify-between gap-3">
+                  <div>
+                    <p className={`${tx.className} text-xs font-bold uppercase tracking-wider text-amber-800`}>
+                      Customer Requested Cancellation
+                    </p>
+                    <p className={`${tx.className} text-xs text-amber-700 mt-0.5`}>
+                      {viewOrder.cancelReason || "Pending review before shipping."}
+                    </p>
+                  </div>
+                  <Link
+                    href="/admin/cancellations?filter=pending_review"
+                    className={`${tx.className} px-3.5 py-2 rounded-lg text-[10px] font-bold uppercase tracking-widest bg-[#15161b] hover:bg-[#c25b5e] text-white shrink-0`}
+                  >
+                    Review
+                  </Link>
+                </div>
+              )}
 
               {/* Delivery Tracking Link */}
-              <div className="bg-gray-50 rounded-xl p-3.5 space-y-2">
-                <div className="flex items-center justify-between">
-                  <p className={`${tx.className} text-[10px] text-gray-400 uppercase tracking-widest flex items-center gap-1.5`}>
-                    <Truck size={12} /> Delivery Tracking Link
-                  </p>
-                  {viewOrder.trackingLink && (
-                    <a
-                      href={viewOrder.trackingLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`${tx.className} text-[10px] text-[#c25b5e] hover:underline flex items-center gap-1 font-semibold`}
+              {modalStage !== "cancelled" && viewOrder.cancellationStatus !== "PENDING" && (
+                <div className="bg-gray-50 rounded-xl p-4 space-y-2.5 border border-gray-100">
+                  <div className="flex items-center justify-between">
+                    <p className={`${tx.className} text-[10px] text-gray-500 font-bold uppercase tracking-widest flex items-center gap-1.5`}>
+                      <Truck size={12} /> Courier Tracking Link
+                    </p>
+                    {viewOrder.trackingLink && (
+                      <a
+                        href={viewOrder.trackingLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`${tx.className} text-[10px] text-[#c25b5e] hover:underline flex items-center gap-1 font-semibold`}
+                      >
+                        Open Link <ExternalLink size={10} />
+                      </a>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="url"
+                      placeholder="https://track.courier.com/12345"
+                      value={trackingInput}
+                      onChange={(e) => setTrackingInput(e.target.value)}
+                      className={`${tx.className} flex-1 bg-white border border-gray-200 px-3 py-2 rounded-xl text-xs placeholder-gray-400 focus:border-[#c25b5e] focus:outline-none`}
+                    />
+                    <button
+                      disabled={trackingMutation.isPending}
+                      onClick={() => trackingMutation.mutate({ id: viewOrder._id, link: trackingInput })}
+                      className={`${tx.className} px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider bg-[#15161b] text-white hover:bg-[#c25b5e] transition-colors disabled:opacity-50 shrink-0`}
                     >
-                      Open Link ↗
-                    </a>
+                      {trackingMutation.isPending ? "Saving…" : "Save Link"}
+                    </button>
+                  </div>
+                  {viewOrder.trackingLink ? (
+                    <p className={`${tx.className} text-[11px] text-emerald-700 flex items-center gap-1 truncate`}>
+                      ✓ Dispatched &amp; customer notified: <span className="font-mono text-gray-600 truncate">{viewOrder.trackingLink}</span>
+                    </p>
+                  ) : (
+                    <p className={`${tx.className} text-[11px] text-gray-400`}>
+                      Paste the courier link when dispatched. Saving automatically marks this order Dispatched and emails the customer.
+                    </p>
                   )}
                 </div>
-                <div className="flex gap-2">
-                  <input
-                    type="url"
-                    placeholder="e.g. https://track.example.com/12345"
-                    value={trackingInput}
-                    onChange={e => setTrackingInput(e.target.value)}
-                    className={`${tx.className} flex-1 bg-white border border-gray-200 px-3 py-2 rounded-xl text-xs placeholder-gray-400 focus:border-[#c25b5e] focus:outline-none`}
-                  />
-                  <button
-                    disabled={isSavingTracking || isPending}
-                    onClick={handleSaveTrackingLink}
-                    className={`${tx.className} px-3.5 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider bg-[#15161b] text-white hover:bg-[#c25b5e] transition-colors disabled:opacity-50 shrink-0`}
-                  >
-                    {isSavingTracking ? "Saving…" : "Save Link"}
-                  </button>
-                </div>
-                {viewOrder.trackingLink ? (
-                  <p className={`${tx.className} text-[11px] text-green-700 flex items-center gap-1 truncate`}>
-                    ✓ Active: <span className="font-mono text-gray-600 truncate">{viewOrder.trackingLink}</span>
-                  </p>
-                ) : (
-                  <p className={`${tx.className} text-[11px] text-gray-400`}>
-                    No link set. Customer account will show &ldquo;Track link will update soon&rdquo;.
-                  </p>
-                )}
-              </div>
+              )}
 
-              <div>
-                <p className={`${tx.className} text-[10px] text-gray-400 uppercase tracking-widest mb-2`}>Update Status</p>
-                <div className="flex flex-wrap gap-2">
-                  {ORDER_STATUSES.map(s => {
-                    const Icon = STATUS_ICONS[s];
-                    return (
-                      <button key={s} disabled={isPending} onClick={() => handleStatusUpdate(viewOrder._id, s)}
-                        className={`${tx.className} flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-colors disabled:opacity-50 ${viewOrder.status === s ? "bg-[#c25b5e] text-white shadow-md shadow-[#c25b5e]/20" : "bg-gray-100 text-gray-500 hover:bg-gray-200"}`}>
-                        {Icon && <Icon size={9} />}{s}
-                      </button>
-                    );
-                  })}
+              {/* Optional Cancel & Refund before tracking is issued */}
+              {modalStage === "preparing" && viewOrder.cancellationStatus !== "PENDING" && (
+                <div className="pt-2 border-t border-gray-100">
+                  {!confirmCancel ? (
+                    <button
+                      onClick={() => setConfirmCancel(true)}
+                      className={`${tx.className} w-full flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-widest text-red-500 border border-red-200 bg-red-50/70 hover:bg-red-100 py-2.5 px-4 rounded-xl transition-colors`}
+                    >
+                      <XCircle size={13} /> Cancel &amp; Refund via Razorpay
+                    </button>
+                  ) : (
+                    <div className="flex items-center justify-between gap-2 bg-red-50 p-3 rounded-xl border border-red-200">
+                      <span className={`${tx.className} text-xs text-red-700 font-semibold`}>Initiate Razorpay refund of ₹{viewOrder.totalPrice}?</span>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => cancelMutation.mutate(viewOrder._id)}
+                          disabled={cancelMutation.isPending}
+                          className={`${tx.className} text-[10px] font-bold uppercase tracking-wider bg-red-600 text-white px-3 py-1.5 rounded-lg disabled:opacity-50`}
+                        >
+                          {cancelMutation.isPending ? "Refunding…" : "Yes, Refund"}
+                        </button>
+                        <button
+                          onClick={() => setConfirmCancel(false)}
+                          className={`${tx.className} text-[10px] font-bold uppercase tracking-wider bg-white text-gray-600 px-3 py-1.5 rounded-lg border border-gray-200`}
+                        >
+                          Back
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </div>

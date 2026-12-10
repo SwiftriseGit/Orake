@@ -5,34 +5,26 @@ import WishlistSkeleton from "@/components/Wishlist/WishlistSkeleton";
 import { getWishlist } from "@/lib/data/wishlist";
 import { Suspense } from "react";
 import { headers } from "next/headers";
-import { getOrders } from "@/lib/data/order";
-import { auth } from "@/lib/auth";
+import { getSession } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Wishlist — Orake",
   description: "Your saved Orake favorites. Save products and add them to cart when ready.",
 };
 
-async function getSession() {
-  const reqHeaders = await headers();
-  return auth.api.getSession({ headers: reqHeaders });
-}
-
 async function WishlistContent() {
   await headers();
-  const session = await getSession();
+  const [session, data] = await Promise.all([
+    getSession(),
+    getWishlist(),
+  ]);
   const isLoggedIn = !!session?.user;
-
-  const data = await getWishlist();
-  const ordersData = await getOrders();
-  const pastOrdersCount = ordersData.total || 0;
 
   return (
     <>
       <WishlistHero itemCount={isLoggedIn ? data.items.length : -1} />
       <WishlistList 
         initialItems={data.items} 
-        pastOrdersCount={pastOrdersCount} 
         isLoggedIn={isLoggedIn}
       />
     </>

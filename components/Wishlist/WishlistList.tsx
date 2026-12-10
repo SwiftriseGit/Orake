@@ -4,71 +4,82 @@ import { ArrowRight } from "lucide-react";
 import { textFont } from "@/lib/fonts";
 import WishlistCard from "./WishlistCard";
 import EmptyWishlist from "./EmptyWishlist";
-import { toggleWishlist, getProductsBySlugs } from "@/actions/wishlist";
+import { toggleWishlist } from "@/actions/wishlist";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { shopKeys, wishlistProductsQueryOptions } from "@/lib/queries/shop";
 import { toast } from "sonner";
 import { useCartWishlistStore } from "@/store/useCartWishlistStore";
 import { useGuestWishlistStore } from "@/store/useGuestWishlistStore";
 import { ProductType } from "@/models/Product";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 
 interface WishlistListProps {
   initialItems: ProductType[];
-  pastOrdersCount?: number;
   isLoggedIn?: boolean;
 }
 
-export default function WishlistList({ initialItems, pastOrdersCount = 0, isLoggedIn = false }: WishlistListProps) {
-  const { decrementWishlist, setWishlistCount } = useCartWishlistStore();
+export default function WishlistList({ initialItems, isLoggedIn = false }: WishlistListProps) {
+  const queryClient = useQueryClient();
+  const { decrementWishlist } = useCartWishlistStore();
   const guestWishlist = useGuestWishlistStore();
-  
-  // For guests: client-fetched product data
-  const [guestItems, setGuestItems] = useState<ProductType[]>([]);
-  const [guestLoading, setGuestLoading] = useState(!isLoggedIn);
+  const [guestHydrated, setGuestHydrated] = useState(isLoggedIn);
+  const [removedIds, setRemovedIds] = useState<string[]>([]);
 
-  // Hydrate guest wishlist & fetch products for guest
   useEffect(() => {
-    if (isLoggedIn) return;
-
-    guestWishlist.hydrate();
-    const slugs = guestWishlist.getSlugs();
-
-    if (slugs.length === 0) {
-      setGuestLoading(false);
+    if (isLoggedIn) {
+      setGuestHydrated(true);
       return;
     }
+    guestWishlist.hydrate();
+    setGuestHydrated(true);
+  }, [isLoggedIn]);
 
-    setGuestLoading(true);
-    getProductsBySlugs(slugs).then((res) => {
-      if (res.success && res.products) {
-        setGuestItems(res.products);
-      }
-      setGuestLoading(false);
-    });
-  }, [isLoggedIn, guestWishlist.slugs.length]);
+  const guestSlugs = isLoggedIn ? [] : guestWishlist.slugs;
+  const { data: guestItems = [], isPending: guestQueryPending } = useQuery({
+    ...wishlistProductsQueryOptions(guestSlugs),
+    enabled: !isLoggedIn && guestHydrated && guestSlugs.length > 0,
+  });
 
-  // Determine which items to show
-  const items = isLoggedIn ? initialItems : guestItems;
-  const isFirstOrder = pastOrdersCount === 0;
-
-  const removeItem = async (productId: string, slug: string) => {
-    if (isLoggedIn) {
-      // Logged-in: toggle via server action (removes from DB)
+  const removeMutation = useMutation({
+    mutationFn: (productId: string) => toggleWishlist(productId),
+    onMutate: (productId) => {
       decrementWishlist();
-      const res = await toggleWishlist(productId);
-      
-      // Defensively remove from guest storage too
+      setRemovedIds((prev) => [...prev, productId]);
+      return { productId };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx) {
+        setRemovedIds((prev) => prev.filter((id) => id !== ctx.productId));
+      }
+      toast.error("Failed to remove item");
+    },
+    onSuccess: (res, productId) => {
+      if (!res.success) {
+        setRemovedIds((prev) => prev.filter((id) => id !== productId));
+        toast.error(res.error || "Failed to update wishlist");
+      }
+      queryClient.invalidateQueries({ queryKey: shopKeys.counts });
+    },
+  });
+
+  const items = useMemo(() => {
+    if (!isLoggedIn) return guestItems;
+    return initialItems.filter((item) => !removedIds.includes(item._id));
+  }, [isLoggedIn, guestItems, initialItems, removedIds]);
+
+  const guestLoading = !isLoggedIn && (!guestHydrated || (guestSlugs.length > 0 && guestQueryPending));
+
+  const removeItem = (productId: string, slug: string) => {
+    if (isLoggedIn) {
       if (guestWishlist.has(slug)) {
         guestWishlist.toggle(slug);
       }
-      
-      if (!res.success) {
-        toast.error("Failed to remove item");
-      }
+      removeMutation.mutate(productId);
     } else {
-      // Guest: remove from localStorage & update local state
       guestWishlist.toggle(slug);
-      setGuestItems(prev => prev.filter(i => i._id !== productId));
       decrementWishlist();
+      queryClient.invalidateQueries({ queryKey: shopKeys.wishlistProductsRoot });
+      queryClient.invalidateQueries({ queryKey: shopKeys.counts });
     }
   };
 
@@ -104,7 +115,7 @@ export default function WishlistList({ initialItems, pastOrdersCount = 0, isLogg
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {items.map((item) => (
-              <WishlistCard key={item._id} item={item} onRemove={() => removeItem(item._id, item.slug)} isFirstOrder={isFirstOrder} isLoggedIn={isLoggedIn} />
+              <WishlistCard key={item._id} item={item} onRemove={() => removeItem(item._id, item.slug)} isLoggedIn={isLoggedIn} />
             ))}
           </div>
         )}

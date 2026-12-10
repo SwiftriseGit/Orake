@@ -2,19 +2,9 @@
 
 import { connectDB } from "@/lib/db";
 import { Cart } from "@/models/Cart";
-import { auth } from "@/lib/auth";
-import { headers, cookies } from "next/headers";
-import { revalidatePath, updateTag } from "next/cache";
-import { getCartCount as _getCartCount } from "@/lib/data/cart";
-
-export async function getCartCount(): Promise<number> {
-  return _getCartCount();
-}
-
-async function getSession() {
-  const reqHeaders = await headers();
-  return auth.api.getSession({ headers: reqHeaders });
-}
+import { getSession } from "@/lib/session";
+import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
 
 async function getIdentifier() {
   const session = await getSession();
@@ -92,7 +82,7 @@ export async function removeFromCart(productId: string) {
   try {
     const session = await getSession();
     const cookieStore = await cookies();
-    let guestId = cookieStore.get("guestId")?.value;
+    const guestId = cookieStore.get("guestId")?.value;
 
     await connectDB();
 

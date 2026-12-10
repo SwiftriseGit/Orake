@@ -1,31 +1,83 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { titleFont, textFont } from "@/lib/fonts";
 import {
-  LayoutDashboard, Package, ShoppingCart, Users, Settings, LogOut,
-  Menu, X, User
+  LayoutDashboard, Package, ShoppingCart, Users, RotateCcw, LogOut,
+  Menu, X, User, Loader2
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
-
+import {
+  adminStatsQueryOptions,
+  adminOrdersQueryOptions,
+  adminCancellationsQueryOptions,
+  adminProductsQueryOptions,
+  adminUsersQueryOptions,
+} from "@/lib/queries/admin";
 
 const navItems = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { label: "Products", href: "/admin/products", icon: Package },
   { label: "Orders", href: "/admin/orders", icon: ShoppingCart },
+  { label: "Cancellations", href: "/admin/cancellations", icon: RotateCcw },
   { label: "Users", href: "/admin/users", icon: Users },
-  // { label: "Settings", href: "/admin/settings", icon: Settings },
 ];
 
-export default function AdminClientLayout({ 
-  children 
-}: { 
-  children: React.ReactNode
+function isRouteMatch(itemHref: string, currentPath: string) {
+  return currentPath === itemHref || (itemHref !== "/admin" && currentPath.startsWith(itemHref));
+}
+
+function AdminNavItemContent({
+  icon: Icon,
+  label,
+  isActive,
+}: {
+  icon: typeof LayoutDashboard;
+  label: string;
+  isActive: boolean;
+}) {
+  const { pending } = useLinkStatus();
+  return (
+    <>
+      <Icon size={18} strokeWidth={isActive ? 2.5 : 1.5} />
+      <span className="flex-1">{label}</span>
+      {pending && <Loader2 size={14} className="animate-spin opacity-80" />}
+    </>
+  );
+}
+
+export default function AdminClientLayout({
+  children,
+}: {
+  children: React.ReactNode;
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [pendingNav, setPendingNav] = useState<{ from: string; to: string } | null>(null);
   const pathname = usePathname();
+  const queryClient = useQueryClient();
 
+  const effectivePath =
+    pendingNav && pendingNav.from === pathname ? pendingNav.to : pathname;
+
+  const prefetchRouteData = (href: string) => {
+    if (href === "/admin") {
+      queryClient.prefetchQuery(adminStatsQueryOptions());
+      queryClient.prefetchQuery(adminOrdersQueryOptions({ limit: 5 }));
+      queryClient.prefetchQuery(adminProductsQueryOptions({ limit: 3 }));
+    } else if (href === "/admin/products") {
+      queryClient.prefetchQuery(adminProductsQueryOptions({ page: 1, limit: 8 }));
+    } else if (href === "/admin/orders") {
+      queryClient.prefetchQuery(adminOrdersQueryOptions({ page: 1, fulfillment: "all", limit: 8 }));
+    } else if (href === "/admin/cancellations") {
+      queryClient.prefetchQuery(adminCancellationsQueryOptions({ page: 1, filter: "all", limit: 8 }));
+    } else if (href === "/admin/users") {
+      queryClient.prefetchQuery(
+        adminUsersQueryOptions({ page: 1, role: "all", provider: "all", status: "active", limit: 8 })
+      );
+    }
+  };
 
   return (
     <div className="h-screen overflow-hidden bg-[#f5f5f7] flex">
@@ -37,8 +89,13 @@ export default function AdminClientLayout({
       <aside className={`fixed lg:relative top-0 left-0 h-screen w-[260px] bg-[#15161b] flex flex-col z-50 shrink-0 transition-transform duration-300 ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
         {/* Logo */}
         <div className="px-6 py-6 flex items-center justify-between border-b border-white/5 shrink-0">
-          <Link href="/admin" className="flex items-center gap-3">
-
+          <Link
+            href="/admin"
+            onClick={() => {
+              if (pathname !== "/admin") setPendingNav({ from: pathname, to: "/admin" });
+            }}
+            className="flex items-center gap-3"
+          >
             <div>
               <span className={`${titleFont.className} text-white text-xl tracking-wider uppercase`}>ORAKE</span>
               <span className={`${textFont.className} block text-gray-500 text-[10px] uppercase tracking-[0.3em] -mt-0.5`}>Admin Panel</span>
@@ -51,21 +108,27 @@ export default function AdminClientLayout({
 
         {/* Nav — scrollable if many items */}
         <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
-          {navItems.map(item => {
-            const isActive = pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href));
+          {navItems.map((item) => {
+            const isActive = isRouteMatch(item.href, effectivePath);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => setSidebarOpen(false)}
+                onMouseEnter={() => prefetchRouteData(item.href)}
+                onFocus={() => prefetchRouteData(item.href)}
+                onClick={() => {
+                  if (!isRouteMatch(item.href, pathname)) {
+                    setPendingNav({ from: pathname, to: item.href });
+                  }
+                  setSidebarOpen(false);
+                }}
                 className={`${textFont.className} flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold uppercase tracking-wider transition-all ${
                   isActive
                     ? "bg-[#c25b5e] text-white shadow-lg shadow-[#c25b5e]/20"
                     : "text-gray-400 hover:text-white hover:bg-white/5"
                 }`}
               >
-                <item.icon size={18} strokeWidth={isActive ? 2.5 : 1.5} />
-                {item.label}
+                <AdminNavItemContent icon={item.icon} label={item.label} isActive={isActive} />
               </Link>
             );
           })}
@@ -77,7 +140,7 @@ export default function AdminClientLayout({
             <User size={18} strokeWidth={1.5} />
             My Account
           </Link>
-          <Link href="/" target="_blank" className={`${textFont.className} flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold uppercase tracking-wider text-gray-500 hover:text-white hover:bg-white/5 transition-all`}>
+          <Link href="/" className={`${textFont.className} flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold uppercase tracking-wider text-gray-500 hover:text-white hover:bg-white/5 transition-all`}>
             <span className="text-xs">🌐</span> View Store
           </Link>
           <button
@@ -102,11 +165,9 @@ export default function AdminClientLayout({
               <Menu size={22} />
             </button>
             <h2 className={`${titleFont.className} text-xl uppercase tracking-wide text-[#15161b]`}>
-              {navItems.find(n => pathname === n.href || (n.href !== "/admin" && pathname.startsWith(n.href)))?.label || "Dashboard"}
+              {navItems.find((n) => isRouteMatch(n.href, effectivePath))?.label || "Dashboard"}
             </h2>
           </div>
-
-        
         </header>
 
         {/* Content — ONLY this scrolls */}

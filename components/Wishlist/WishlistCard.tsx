@@ -5,37 +5,48 @@ import { Trash2, ShoppingBag } from "lucide-react";
 import { textFont } from "@/lib/fonts";
 
 import { addToCart } from "@/actions/cart";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { shopKeys } from "@/lib/queries/shop";
 import { toast } from "sonner";
-import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useCartWishlistStore } from "@/store/useCartWishlistStore";
-import { ProductType } from "@/models/Product"
+import { ProductType } from "@/models/Product";
+import { resolveProductPrices } from "@/lib/pricing";
+import { authClient } from "@/lib/auth-client";
 
 interface WishlistCardProps {
   item: ProductType,
   onRemove: (id: string) => void;
-  isFirstOrder?: boolean;
   isLoggedIn?: boolean;
 }
 
-export default function WishlistCard({ item, onRemove, isFirstOrder = false, isLoggedIn = false }: WishlistCardProps) {
-  const [isAdding, setIsAdding] = useState(false);
-
+export default function WishlistCard({ item, onRemove, isLoggedIn = false }: WishlistCardProps) {
+  const queryClient = useQueryClient();
   const { incrementCart } = useCartWishlistStore();
+  const { data: sessionData, isPending: isSessionPending } = authClient.useSession();
+  const activeLoggedIn = isSessionPending ? isLoggedIn : !!sessionData?.user;
 
-  const handleAddToCart = async () => {
-    setIsAdding(true);
-    const res = await addToCart(item._id, 1);
-    setIsAdding(false);
+  const addCartMutation = useMutation({
+    mutationFn: () => addToCart(item._id, 1),
+    onSuccess: (res) => {
+      if (res.success) {
+        if (res.isNewItem) incrementCart();
+        queryClient.invalidateQueries({ queryKey: shopKeys.counts });
+      } else {
+        toast.error(res.error || "Failed to add to cart");
+      }
+    },
+    onError: () => toast.error("Failed to add to cart"),
+  });
 
-    if (res.success) {
-      if (res.isNewItem) incrementCart();
-    } else {
-      toast.error(res.error || "Failed to add to cart");
-    }
+  const isAdding = addCartMutation.isPending;
+
+  const handleAddToCart = () => {
+    addCartMutation.mutate();
   };
 
-  const displayPrice = !isLoggedIn ? item.oldPrice : (isFirstOrder && item.oldPrice ? Math.round(item.oldPrice * 0.8) : item.price);
+  const { basePrice, effectivePrice: displayPrice, hasDiscount } =
+    resolveProductPrices(item, activeLoggedIn);
 
   return (
     <div className="group bg-white border border-gray-100 rounded-[1.5rem] overflow-hidden hover:shadow-lg hover:border-gray-200 transition-all relative">
@@ -68,8 +79,8 @@ export default function WishlistCard({ item, onRemove, isFirstOrder = false, isL
 
           <div className="flex items-center gap-2">
             <span className={`${textFont.className} text-[#15161b] text-xl font-black`}>Rs. {displayPrice.toFixed(2)}</span>
-            {item.oldPrice > displayPrice && (
-              <span className={`${textFont.className} text-gray-400 text-sm line-through`}>Rs. {item.oldPrice.toFixed(2)}</span>
+            {hasDiscount && (
+              <span className={`${textFont.className} text-gray-400 text-sm line-through`}>Rs. {basePrice.toFixed(2)}</span>
             )}
           </div>
         </div>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Toaster } from "sonner";
+import { Providers } from "./providers";
 
 export const metadata: Metadata = {
   title: "Orake — The Soda Your Gut Was Waiting For",
@@ -36,7 +37,7 @@ export default function RootLayout({
             className: "shadow-[0_10px_40px_rgba(0,0,0,0.2)] uppercase text-[12px]",
           }}
         />
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

@@ -1,40 +1,33 @@
 import CheckoutForm from "@/components/Checkout/CheckoutForm";
 import type { Metadata } from "next";
 import { getCart } from "@/lib/data/cart";
-import { auth } from "@/lib/auth";
+import { getAddresses } from "@/lib/data/address";
+import { getSession } from "@/lib/session";
 import { headers } from "next/headers";
-import { getUserAddresses } from "@/actions/address";
 import { Suspense } from "react";
 
 import { titleFont } from "@/lib/fonts";
+import { CheckoutContentSkeleton } from "@/components/ShopSkeletons";
 
 export const metadata: Metadata = {
   title: "Checkout | Orake",
   description: "Securely complete your purchase.",
 };
 
-import { getOrders } from "@/lib/data/order";
-
 async function CheckoutContent() {
-  const reqHeaders = await headers();
-  const session = await auth.api.getSession({ headers: reqHeaders });
-  const cartData = await getCart();
-  const addressRes = await getUserAddresses();
-  const addresses = addressRes.success ? addressRes.addresses : [];
-  
-  let pastOrdersCount = 0;
-  if (session?.user) {
-    const ordersData = await getOrders();
-    pastOrdersCount = ordersData.total;
-  }
+  await headers();
+  const [session, cartData, addresses] = await Promise.all([
+    getSession(),
+    getCart(),
+    getAddresses(),
+  ]);
 
   // Pass down session status to the client
   return (
-    <CheckoutForm 
-        initialCartItems={cartData?.items || []} 
-        user={session?.user || null} 
-        initialAddresses={addresses} 
-        pastOrdersCount={pastOrdersCount} 
+    <CheckoutForm
+      initialCartItems={cartData?.items || []}
+      user={session?.user || null}
+      initialAddresses={addresses}
     />
   );
 }
@@ -52,7 +45,7 @@ export default function CheckoutPage() {
           </h1>
         </div>
       </div>
-      <Suspense fallback={<div className="max-w-4xl mx-auto py-12 px-4 text-center text-gray-500 font-bold uppercase tracking-wider">Loading secure checkout...</div>}>
+      <Suspense fallback={<CheckoutContentSkeleton />}>
         <CheckoutContent />
       </Suspense>
     </div>

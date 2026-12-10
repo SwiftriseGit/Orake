@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { User, Mail, Phone, Check, Loader2, ShieldCheck, ArrowRight } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { titleFont, textFont } from "@/lib/fonts";
@@ -14,7 +15,8 @@ export default function ProfileTab({ userRole = "user" }: { userRole?: string })
   const [saving, setSaving] = useState(false);
 
   const activeRole = session.data?.user ? (session.data.user as any).role : userRole;
-  const isAdmin = activeRole === "admin";
+  const isAdmin = isAdminRole(activeRole);
+  const isSuperAdmin = isSuperAdminRole(activeRole);
   const { register, handleSubmit, reset, watch, formState: { errors } } = useForm({
     defaultValues: {
       name: "",
@@ -23,8 +25,6 @@ export default function ProfileTab({ userRole = "user" }: { userRole?: string })
     }
   });
 
-  const watchName = watch("name");
-  const watchEmail = watch("email");
   const watchPhone = watch("phone");
 
   useEffect(() => {
@@ -68,7 +68,7 @@ export default function ProfileTab({ userRole = "user" }: { userRole?: string })
             </div>
             <div>
               <p className={`${textFont.className} text-[10px] font-bold uppercase tracking-[0.22em] text-[#c25b5e]`}>
-                Administrator Access
+                {isSuperAdmin ? "Super Admin Access" : "Administrator Access"}
               </p>
               <h3 className={`${titleFont.className} text-xl sm:text-2xl uppercase tracking-wide text-white`}>
                 Admin Dashboard

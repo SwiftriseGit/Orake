@@ -2,13 +2,9 @@ import "server-only";
 import { connectDB } from "@/lib/db";
 import { Cart } from "@/models/Cart";
 import "@/models/Product";
-import { auth } from "@/lib/auth";
+import { getSession } from "@/lib/session";
 import { headers, cookies } from "next/headers";
-
-async function getSession() {
-  const reqHeaders = await headers();
-  return auth.api.getSession({ headers: reqHeaders });
-}
+import { resolveProductPrices } from "@/lib/pricing";
 
 export async function getCart() {
   // No 'use cache' — per-user data must always be fresh
@@ -28,18 +24,24 @@ export async function getCart() {
 
     // Map to the shape expected by the frontend
     const isAuthenticated = !!session?.user;
-    const mappedItems = cart.items.map((item: any) => {
-       const product = item.productId;
-       return {
-         id: product._id.toString(),
-         name: product.name,
-         flavor: product.slug, // using slug as flavor for now based on mockup
-         price: isAuthenticated ? product.price : product.oldPrice,
-         oldPrice: product.oldPrice,
-         qty: item.quantity,
-         image: product.image,
-       };
-    });
+    const mappedItems = cart.items
+      .filter((item: any) => item.productId)
+      .map((item: any) => {
+        const product = item.productId;
+        const discounted = resolveProductPrices(product, true);
+        const current = resolveProductPrices(product, isAuthenticated);
+        return {
+          id: product._id.toString(),
+          name: product.name,
+          flavor: product.slug,
+          price: current.effectivePrice,
+          discountedPrice: discounted.effectivePrice,
+          oldPrice: current.basePrice,
+          discount: discounted.discountPercent,
+          qty: item.quantity,
+          image: product.image,
+        };
+      });
 
     return { items: mappedItems };
   } catch (error) {

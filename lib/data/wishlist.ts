@@ -2,13 +2,8 @@ import "server-only";
 import { connectDB } from "@/lib/db";
 import { Wishlist } from "@/models/Wishlist";
 import { Product } from "@/models/Product";
-import { auth } from "@/lib/auth";
+import { getSession } from "@/lib/session";
 import { headers } from "next/headers";
-
-async function getSession() {
-  const reqHeaders = await headers();
-  return auth.api.getSession({ headers: reqHeaders });
-}
 
 export async function getWishlist() {
   await headers();

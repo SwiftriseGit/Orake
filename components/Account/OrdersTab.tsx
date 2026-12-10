@@ -1,10 +1,20 @@
 "use client";
 import { useState, useMemo } from "react";
+import { useMinuteTimestamp } from "@/hooks/useMinuteTimestamp";
 import Link from "next/link";
-import { ShoppingBag, ChevronDown, ChevronLeft, ChevronRight, MapPin, CreditCard, Truck, Package, XCircle, Loader2 } from "lucide-react";
+import { ShoppingBag, ChevronDown, ChevronLeft, ChevronRight, MapPin, CreditCard, Truck, Package, XCircle, Loader2, Clock, CheckCircle2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { cancelOrder } from "@/actions/order";
 import { titleFont, textFont } from "@/lib/fonts";
+import {
+  canRequestOrderCancellation,
+  formatRemainingCancellationTime,
+  getOrderFulfillmentStage,
+  isWithinCancellationWindow,
+  type CancellationStatus,
+  type DerivedOrderStage,
+  type RefundStatus,
+} from "@/lib/order-state";
 
 
 const ORDERS_PER_PAGE = 3;
@@ -37,23 +47,50 @@ interface Order {
   taxPrice: number;
   shippingPrice: number;
   totalPrice: number;
-  status: string;
-  isDelivered: boolean;
-  deliveredAt?: string;
+  status?: string;
+  dispatchedAt?: string;
+  isCancelled?: boolean;
+  cancellationStatus?: CancellationStatus;
+  cancelReason?: string;
+  cancelRequestedAt?: string;
+  cancelRejectionReason?: string;
+  refundStatus?: RefundStatus;
+  refundResult?: {
+    id?: string;
+    status?: string;
+    amount?: number;
+    arn?: string;
+    processedAt?: string;
+    failedReason?: string;
+  };
 }
 
-const statusColors: Record<string, string> = {
-  Delivered: "bg-green-100 text-green-700",
-  Shipped: "bg-blue-100 text-blue-700",
-  Processing: "bg-yellow-100 text-yellow-700",
-  Pending: "bg-gray-100 text-gray-600",
-  Cancelled: "bg-red-100 text-red-600",
+const STAGE_BADGE: Record<DerivedOrderStage, { label: string; cls: string }> = {
+  preparing: { label: "Preparing", cls: "bg-amber-100 text-amber-800" },
+  dispatched: { label: "Dispatched", cls: "bg-emerald-100 text-emerald-700" },
+  cancelled: { label: "Cancelled", cls: "bg-red-100 text-red-600" },
 };
+
+function getOrderSummaryBadge(order: Order) {
+  if (order.refundStatus === "PROCESSED") {
+    return { label: "Refunded", cls: "bg-emerald-100 text-emerald-700" };
+  }
+  if (order.refundStatus === "FAILED") {
+    return { label: "Refund Failed", cls: "bg-red-100 text-red-600" };
+  }
+  if (order.cancellationStatus === "APPROVED" && order.refundStatus === "PENDING") {
+    return { label: "Refund Initiated", cls: "bg-blue-100 text-blue-700" };
+  }
+  if (order.cancellationStatus === "PENDING") {
+    return { label: "Cancel Requested", cls: "bg-amber-100 text-amber-800" };
+  }
+  const stage = getOrderFulfillmentStage(order);
+  return STAGE_BADGE[stage];
+}
 
 const paymentBadge: Record<string, { bg: string; text: string }> = {
   Online: { bg: "bg-emerald-50 border-emerald-200", text: "text-emerald-700" },
   Razorpay: { bg: "bg-emerald-50 border-emerald-200", text: "text-emerald-700" },
-  COD: { bg: "bg-amber-50 border-amber-200", text: "text-amber-700" },
 };
 
 function ProductImage({ src, alt }: { src: string; alt: string }) {
@@ -78,6 +115,8 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
   const [page, setPage] = useState(1);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [showCancelConfirm, setShowCancelConfirm] = useState<string | null>(null);
+  const [cancelReason, setCancelReason] = useState("Changed my mind");
+  const nowMs = useMinuteTimestamp();
 
   // Client-side pagination — no server calls needed
   const totalPages = Math.ceil(orders.length / ORDERS_PER_PAGE);
@@ -89,24 +128,34 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
   const toggleExpand = (id: string) => setExpandedId(p => p === id ? null : id);
   const formatDate = (d: string) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   const getSubtotal = (items: OrderItem[]) => items.reduce((s, i) => s + i.price * i.quantity, 0);
-  const canCancel = (status: string) => status === "Pending" || status === "Processing";
 
   const handleCancel = async (id: string) => {
     setCancellingId(id);
     try {
-      const res = await cancelOrder(id);
+      const res = await cancelOrder(id, cancelReason);
       if (res.success) {
-        setOrders(prev => prev.map(o => o._id === id ? { ...o, status: "Cancelled" } : o));
-        setExpandedId(null);
-        toast.success("Order cancelled");
+        setOrders(prev =>
+          prev.map(o =>
+            o._id === id
+              ? {
+                  ...o,
+                  cancellationStatus: "PENDING",
+                  cancelReason: cancelReason.trim() || "Cancelled by customer",
+                  cancelRequestedAt: new Date().toISOString(),
+                }
+              : o
+          )
+        );
+        toast.success("Cancellation request submitted for admin review");
       } else {
-        toast.error(res.error || "Failed to cancel");
+        toast.error(res.error || "Failed to request cancellation");
       }
     } catch {
       toast.error("Something went wrong");
     } finally {
       setCancellingId(null);
       setShowCancelConfirm(null);
+      setCancelReason("Changed my mind");
     }
   };
 
@@ -130,6 +179,12 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
             {paginatedOrders.map(order => {
               const isExpanded = expandedId === order._id;
               const itemCount = order.orderItems.reduce((s, i) => s + i.quantity, 0);
+              const stage = getOrderFulfillmentStage(order);
+              const stageBadge = getOrderSummaryBadge(order);
+              const cancelStatus = order.cancellationStatus || "NONE";
+              const eligibleToCancel = nowMs !== null && canRequestOrderCancellation(order, nowMs);
+              const remainingWindow = nowMs !== null ? formatRemainingCancellationTime(order, nowMs) : "";
+              const windowExpired = nowMs !== null && !isWithinCancellationWindow(order, nowMs);
 
               return (
                 <div key={order._id} className={`rounded-2xl border transition-all duration-300 overflow-hidden ${isExpanded ? "border-[#c25b5e]/30 shadow-lg shadow-[#c25b5e]/5" : "border-gray-100 hover:border-gray-200"}`}>
@@ -161,10 +216,10 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
                           </div>
                           <div className="flex items-center gap-2 mt-2 sm:mt-0 flex-wrap sm:flex-nowrap">
                             <span className={`${textFont.className} text-[8px] sm:text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${paymentBadge[order.paymentMethod]?.bg || "bg-gray-50 border-gray-200"} ${paymentBadge[order.paymentMethod]?.text || "text-gray-600"}`}>
-                              {order.paymentMethod === "COD" ? "COD" : order.isPaid ? "Paid" : "Unpaid"}
+                              {order.isPaid ? "Paid" : "Unpaid"}
                             </span>
-                            <span className={`${textFont.className} text-[8px] sm:text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full ${statusColors[order.status] || "bg-gray-100 text-gray-600"}`}>
-                              {order.status}
+                            <span className={`${textFont.className} text-[8px] sm:text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full ${stageBadge.cls}`}>
+                              {stageBadge.label}
                             </span>
                             <p className={`${titleFont.className} text-base sm:text-lg text-[#15161b] ml-auto sm:ml-2 min-w-[60px] text-right`}>₹{order.totalPrice}</p>
                             <ChevronDown size={14} className={`text-gray-300 transition-transform duration-300 shrink-0 hidden sm:block ${isExpanded ? "rotate-180" : ""}`} />
@@ -211,7 +266,7 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
                             <p className={`${textFont.className} text-[10px] text-gray-400 uppercase tracking-widest mb-1.5 flex items-center gap-1.5`}><CreditCard size={10} /> Payment</p>
                             <div className="bg-gray-50 rounded-xl p-3 flex items-center justify-between gap-2">
                               <div className="min-w-0">
-                                <p className={`${textFont.className} text-sm font-semibold text-[#15161b]`}>{order.paymentMethod === "COD" ? "Cash on Delivery" : "Online Payment"}</p>
+                                <p className={`${textFont.className} text-sm font-semibold text-[#15161b]`}>Online Payment (Razorpay)</p>
                                 <p className={`${textFont.className} text-xs ${order.isPaid ? "text-green-600" : "text-amber-600"} mt-0.5`}>
                                   {order.isPaid && order.paidAt ? `Paid on ${formatDate(order.paidAt)}` : "Payment pending"}
                                 </p>
@@ -248,24 +303,62 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
                             </div>
                           </div>
 
-                          {order.isDelivered && order.deliveredAt && (
-                            <div className="mt-2.5 bg-green-50 rounded-xl p-3 flex items-center gap-2.5">
-                              <Truck size={14} className="text-green-600 shrink-0" />
-                              <p className={`${textFont.className} text-xs text-green-700`}>Delivered on <span className="font-bold">{formatDate(order.deliveredAt)}</span></p>
-                            </div>
-                          )}
-                          {!order.isDelivered && order.status !== "Cancelled" && (
-                            <div className="mt-2.5 bg-blue-50 rounded-xl p-3 flex items-center gap-2.5">
-                              <Package size={14} className="text-blue-600 shrink-0" />
-                              <p className={`${textFont.className} text-xs text-blue-700`}>
-                                {order.status === "Shipped" ? "Your order is on the way!" : "Your order is being prepared"}
+                          {stage === "dispatched" && (
+                            <div className="mt-2.5 bg-emerald-50 rounded-xl p-3 flex items-center gap-2.5">
+                              <Truck size={14} className="text-emerald-600 shrink-0" />
+                              <p className={`${textFont.className} text-xs text-emerald-700`}>
+                                Dispatched{order.dispatchedAt ? ` on ${formatDate(order.dispatchedAt)}` : ""} — track live delivery via your courier link below.
                               </p>
                             </div>
                           )}
-                          {order.status === "Cancelled" && (
-                            <div className="mt-2.5 bg-red-50 rounded-xl p-3 flex items-center gap-2.5">
-                              <XCircle size={14} className="text-red-500 shrink-0" />
-                              <p className={`${textFont.className} text-xs text-red-600`}>This order has been cancelled</p>
+                          {stage === "preparing" && cancelStatus === "NONE" && (
+                            <div className="mt-2.5 bg-blue-50 rounded-xl p-3 flex items-center gap-2.5">
+                              <Package size={14} className="text-blue-600 shrink-0" />
+                              <p className={`${textFont.className} text-xs text-blue-700`}>
+                                Order confirmed &amp; preparing for dispatch (delivery within 7 days).
+                              </p>
+                            </div>
+                          )}
+                          {cancelStatus === "PENDING" && (
+                            <div className="mt-2.5 bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2.5">
+                              <Clock size={14} className="text-amber-700 shrink-0 mt-0.5" />
+                              <p className={`${textFont.className} text-xs text-amber-800`}>
+                                Cancellation request pending admin review. Refund will be initiated once approved.
+                              </p>
+                            </div>
+                          )}
+                          {cancelStatus === "REJECTED" && (
+                            <div className="mt-2.5 bg-red-50 border border-red-200 rounded-xl p-3 flex items-start gap-2.5">
+                              <AlertTriangle size={14} className="text-red-500 shrink-0 mt-0.5" />
+                              <p className={`${textFont.className} text-xs text-red-700`}>
+                                Cancellation rejected: {order.cancelRejectionReason || "Order is no longer eligible."}
+                              </p>
+                            </div>
+                          )}
+                          {stage === "cancelled" && (
+                            <div className={`mt-2.5 rounded-xl p-3 space-y-1 ${order.refundStatus === "PROCESSED" ? "bg-emerald-50 border border-emerald-200" : order.refundStatus === "FAILED" ? "bg-red-50 border border-red-200" : "bg-blue-50 border border-blue-200"}`}>
+                              <div className="flex items-center gap-2">
+                                {order.refundStatus === "PROCESSED" ? (
+                                  <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />
+                                ) : order.refundStatus === "FAILED" ? (
+                                  <AlertTriangle size={14} className="text-red-500 shrink-0" />
+                                ) : (
+                                  <Clock size={14} className="text-blue-600 shrink-0" />
+                                )}
+                                <p className={`${textFont.className} text-xs font-semibold ${order.refundStatus === "PROCESSED" ? "text-emerald-800" : order.refundStatus === "FAILED" ? "text-red-700" : "text-blue-800"}`}>
+                                  {order.refundStatus === "PROCESSED"
+                                    ? "Order cancelled · Refund completed"
+                                    : order.refundStatus === "FAILED"
+                                      ? "Order cancelled · Refund issue under review"
+                                      : "Order cancelled · Razorpay refund initiated (5–7 working days)"}
+                                </p>
+                              </div>
+                              {order.refundResult?.id && (
+                                <p className={`${textFont.className} text-[11px] font-mono text-gray-600 pl-5`}>
+                                  Refund ID: {order.refundResult.id}
+                                  {order.refundResult.arn ? ` · Bank Ref: ${order.refundResult.arn}` : ""}
+                                </p>
+                              )}
                             </div>
                           )}
                         </div>
@@ -273,40 +366,46 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
 
                       {/* Actions */}
                       <div className="flex flex-col sm:flex-row gap-2.5 pt-5 mt-3 border-t border-gray-100">
-                        {order.status !== "Cancelled" && (
-                          order.trackingLink ? (
-                            <a
-                              href={order.trackingLink}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={`${textFont.className} flex-1 flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-widest text-white bg-[#15161b] hover:bg-[#c25b5e] py-2.5 px-4 rounded-xl transition-all shadow-sm`}
-                            >
-                              <Truck size={13} /> Track Order ↗
-                            </a>
-                          ) : (
-                            order.status !== "Delivered" && (
-                              <button
-                                disabled
-                                title="Tracking link will be updated soon"
-                                className={`${textFont.className} flex-1 flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-widest text-gray-400 bg-gray-100 py-2.5 px-4 rounded-xl cursor-not-allowed`}
-                              >
-                                <Truck size={13} /> Track link will update soon
-                              </button>
-                            )
-                          )
-                        )}
-                        {canCancel(order.status) && (
-                          <button
-                            onClick={(e) => { e.stopPropagation(); setShowCancelConfirm(order._id); }}
-                            className={`${textFont.className} flex-1 sm:flex-none flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-widest text-red-500 border border-red-200 bg-red-50 hover:bg-red-100 py-2.5 px-4 rounded-xl transition-colors`}
+                        {stage === "dispatched" && order.trackingLink && (
+                          <a
+                            href={order.trackingLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`${textFont.className} flex-1 flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-widest text-white bg-[#15161b] hover:bg-[#c25b5e] py-2.5 px-4 rounded-xl transition-all shadow-sm`}
                           >
-                            <XCircle size={13} /> Cancel Order
+                            <Truck size={13} /> Track Order ↗
+                          </a>
+                        )}
+                        {stage === "preparing" && (
+                          <button
+                            disabled
+                            title="Tracking link will be updated soon"
+                            className={`${textFont.className} flex-1 flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-widest text-gray-400 bg-gray-100 py-2.5 px-4 rounded-xl cursor-not-allowed`}
+                          >
+                            <Truck size={13} /> Track link will update soon
                           </button>
                         )}
-                        {order.status === "Delivered" && (
-                          <button className={`${textFont.className} flex-1 flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-widest text-gray-600 border border-gray-200 bg-white hover:bg-gray-50 py-2.5 px-4 rounded-xl transition-colors`}>
-                            Reorder
-                          </button>
+                        {stage === "preparing" && cancelStatus === "NONE" && (
+                          eligibleToCancel ? (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setCancelReason("Changed my mind");
+                                setShowCancelConfirm(order._id);
+                              }}
+                              className={`${textFont.className} flex-1 sm:flex-none flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-widest text-red-500 border border-red-200 bg-red-50 hover:bg-red-100 py-2.5 px-4 rounded-xl transition-colors`}
+                            >
+                              <XCircle size={13} /> Cancel ({remainingWindow} left)
+                            </button>
+                          ) : windowExpired ? (
+                            <button
+                              disabled
+                              title="Cancellation is only available within 12 hours of placing the order."
+                              className={`${textFont.className} flex-1 sm:flex-none flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-widest text-gray-400 border border-gray-200 bg-gray-100 py-2.5 px-4 rounded-xl cursor-not-allowed`}
+                            >
+                              <Clock size={13} /> Cancel Closed (12h Passed)
+                            </button>
+                          ) : null
                         )}
                       </div>
                     </div>
@@ -349,12 +448,29 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
       {/* Cancel Modal */}
       {showCancelConfirm && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowCancelConfirm(null)}>
-          <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-6 sm:p-8 text-center" onClick={e => e.stopPropagation()}>
+          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl p-6 sm:p-8" onClick={e => e.stopPropagation()}>
             <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <XCircle size={24} className="text-red-500" />
             </div>
-            <h3 className={`${titleFont.className} text-xl uppercase tracking-wide text-[#15161b] mb-2`}>Cancel Order?</h3>
-            <p className={`${textFont.className} text-gray-400 text-sm mb-6`}>This action cannot be undone. Your order will be cancelled and any payment will be refunded.</p>
+            <h3 className={`${titleFont.className} text-xl uppercase tracking-wide text-[#15161b] text-center mb-2`}>Request Cancellation?</h3>
+            <p className={`${textFont.className} text-gray-500 text-xs sm:text-sm text-center mb-5 leading-relaxed`}>
+              Your cancellation request will be reviewed by our team before dispatch. Once approved, a full refund via Razorpay is initiated (5–7 working days).
+            </p>
+            <div className="mb-5">
+              <label className={`${textFont.className} block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2`}>
+                Reason for Cancellation
+              </label>
+              <select
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                className={`${textFont.className} w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-[#15161b] focus:border-[#c25b5e] focus:outline-none`}
+              >
+                <option value="Changed my mind">Changed my mind</option>
+                <option value="Ordered by mistake">Ordered by mistake</option>
+                <option value="Incorrect delivery address">Incorrect delivery address</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
             <div className="flex gap-3">
               <button onClick={() => setShowCancelConfirm(null)} className={`${textFont.className} flex-1 py-3 rounded-xl text-xs font-bold uppercase tracking-widest border-2 border-gray-200 text-gray-500 hover:bg-gray-50 transition-colors`}>
                 Keep Order
@@ -362,7 +478,7 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
               <button onClick={() => handleCancel(showCancelConfirm)} disabled={cancellingId === showCancelConfirm}
                 className={`${textFont.className} flex-1 py-3 rounded-xl text-xs font-bold uppercase tracking-widest bg-red-500 text-white hover:bg-red-600 transition-colors disabled:opacity-50 flex items-center justify-center gap-2`}>
                 {cancellingId === showCancelConfirm && <Loader2 size={13} className="animate-spin" />}
-                Yes, Cancel
+                Submit Request
               </button>
             </div>
           </div>

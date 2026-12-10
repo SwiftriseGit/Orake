@@ -15,8 +15,11 @@ export interface IUser {
   emailVerified: boolean;
   image?: string;
   phone?: string;
-  role: "user" | "admin";
+  role: "user" | "admin" | "super_admin";
+  isBlocked?: boolean;
+  blockedAt?: Date;
   isDelete: boolean;
+  deletedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -28,8 +31,11 @@ const UserSchema = new Schema<IUser>(
     emailVerified: { type: Boolean, default: false },
     image: { type: String },
     phone: { type: String },
-    role: { type: String, enum: ["user", "admin"], default: "user" },
+    role: { type: String, enum: ["user", "admin", "super_admin"], default: "user" },
+    isBlocked: { type: Boolean, default: false },
+    blockedAt: { type: Date },
     isDelete: { type: Boolean, default: false },
+    deletedAt: { type: Date },
   },
   {
     timestamps: true,

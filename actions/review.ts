@@ -3,16 +3,13 @@
 import { connectDB } from "@/lib/db";
 import { Rating } from "@/models/Rating";
 import { Product } from "@/models/Product";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { getSession } from "@/lib/session";
+import { revalidatePath, updateTag } from "next/cache";
 
 export async function submitReview(formData: FormData) {
     try {
         await connectDB();
-        const session = await auth.api.getSession({
-            headers: await headers()
-        });
+        const session = await getSession();
 
         const productId = formData.get("productId") as string;
         const productSlug = formData.get("productSlug") as string;
@@ -42,21 +39,21 @@ export async function submitReview(formData: FormData) {
             reviewData.email = email;
         }
 
-        const newReview = await Rating.create(reviewData);
+        await Rating.create(reviewData);
 
         // Update product numReviews
         const reviewsCount = await Rating.countDocuments({ procutID: productId });
         await Product.findByIdAndUpdate(productId, { numReviews: reviewsCount });
 
-        // Revalidate cache
+        // Revalidate cache immediately for read-your-own-writes
         if (productSlug) {
             revalidatePath(`/products/${productSlug}`);
             revalidatePath(`/products`);
-            revalidateTag(`products-${productSlug}`, 'hours');
+            updateTag(`products-${productSlug}`);
         }
-        revalidateTag(`reviews-${productId}`, 'hours');
-        revalidateTag('products', 'hours');
-        revalidateTag('recent-reviews', 'hours');
+        updateTag(`reviews-${productId}`);
+        updateTag('products');
+        updateTag('recent-reviews');
 
         return { success: true, message: "Review submitted successfully!" };
     } catch (error: any) {

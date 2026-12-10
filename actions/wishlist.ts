@@ -3,22 +3,8 @@
 import { connectDB } from "@/lib/db";
 import { Wishlist } from "@/models/Wishlist";
 import { Product } from "@/models/Product";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import { getSession } from "@/lib/session";
 import { revalidatePath } from "next/cache";
-import {
-  getWishlistCount as _getWishlistCount
-} from "@/lib/data/wishlist";
-
-
-export async function getWishlistCount(): Promise<number> {
-  return _getWishlistCount();
-}
-
-async function getSession() {
-  const reqHeaders = await headers();
-  return auth.api.getSession({ headers: reqHeaders });
-}
 
 export async function toggleWishlist(productId: string) {
   try {
@@ -96,30 +82,6 @@ export async function syncGuestWishlist(slugs: string[]) {
   } catch (error: any) {
     console.error("Sync guest wishlist error:", error);
     return { success: false, error: error.message };
-  }
-}
-
-/**
- * Fetches product details for an array of product slugs.
- * Used by the wishlist page to display guest wishlist items.
- */
-export async function getProductsBySlugs(slugs: string[]) {
-  try {
-    if (!slugs.length) return { success: true, products: [] };
-
-    await connectDB();
-
-    const products = await Product.find({ slug: { $in: slugs } })
-      .select("_id name slug price oldPrice size image stock discount numReviews")
-      .lean();
-
-    return {
-      success: true,
-      products: JSON.parse(JSON.stringify(products)),
-    };
-  } catch (error: any) {
-    console.error("Get products by slugs error:", error);
-    return { success: false, products: [], error: error.message };
   }
 }
 

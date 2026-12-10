@@ -1,21 +1,22 @@
 "use client";
 
-import { ShoppingCart, Heart, Loader2, Star, StarHalf } from "lucide-react";
+import { ShoppingCart, Heart, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
-import Image from "next/image";
 import { useState, useEffect } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { addToCart } from "@/actions/cart";
 import { toggleWishlist } from "@/actions/wishlist";
+import { shopKeys } from "@/lib/queries/shop";
 import { toast } from "sonner";
-import { useAuthStore } from "@/store/useAuthStore";
 import { useCartWishlistStore } from "@/store/useCartWishlistStore";
 import { useGuestWishlistStore } from "@/store/useGuestWishlistStore";
-import { ProductType } from "@/models/Product"
+import { ProductType } from "@/models/Product";
+import { resolveProductPrices } from "@/lib/pricing";
+import { authClient } from "@/lib/auth-client";
 
 interface ProductCardProps {
     product: ProductType;
     isWishlist: boolean;
-    isFirstOrder?: boolean;
     isLoggedIn?: boolean;
 }
 
@@ -23,55 +24,97 @@ import Link from "next/link";
 import { headingFont, bodyFont } from "@/lib/fonts";
 import { StarRating } from "./StarRating";
 
-export default function ProductCard({ product, isWishlist, isFirstOrder = false, isLoggedIn = false }: ProductCardProps) {
-
+export default function ProductCard({ product, isWishlist, isLoggedIn = false }: ProductCardProps) {
+    const queryClient = useQueryClient();
     const cardBgColor = "bg-[#f4f4f5]";
-    const [isAddingToCart, setIsAddingToCart] = useState(false);
-    const [isLiking, setIsLiking] = useState(false);
-    const { openAuthModal } = useAuthStore();
+    const { data: sessionData, isPending: isSessionPending } = authClient.useSession();
+    const activeLoggedIn = isSessionPending ? isLoggedIn : !!sessionData?.user;
 
-    const displayDiscount = !isLoggedIn ? 0 : (isFirstOrder ? 20 : product.discount);
-    const displayPrice = !isLoggedIn ? product.oldPrice : (isFirstOrder && product.oldPrice ? Math.round(product.oldPrice * 0.80) : product.price);
+    const { basePrice, effectivePrice: displayPrice, discountPercent: displayDiscount, hasDiscount } =
+        resolveProductPrices(product, activeLoggedIn);
 
     const { incrementCart, incrementWishlist, decrementWishlist } = useCartWishlistStore();
-    const guestWishlist = useGuestWishlistStore();
+    const guestSlugs = useGuestWishlistStore((s) => s.slugs);
+    const hydrateGuestWishlist = useGuestWishlistStore((s) => s.hydrate);
+    const toggleGuestWishlist = useGuestWishlistStore((s) => s.toggle);
 
-    // Resolve wishlist state: server data for logged-in, localStorage for guests
-    const [localIsWishlisted, setLocalIsWishlisted] = useState(isWishlist);
+    // Resolve wishlist state: server data for logged-in, Zustand store for guests
+    const [optimisticWishlist, setOptimisticWishlist] = useState<boolean | null>(null);
 
     useEffect(() => {
-        if (!isLoggedIn) {
-            guestWishlist.hydrate();
-            setLocalIsWishlisted(guestWishlist.has(product.slug));
-        } else {
-            setLocalIsWishlisted(isWishlist);
+        if (!activeLoggedIn) {
+            hydrateGuestWishlist();
         }
-    }, [isLoggedIn, isWishlist, product.slug, guestWishlist.slugs]);
+    }, [activeLoggedIn, hydrateGuestWishlist]);
 
+    const localIsWishlisted = !activeLoggedIn
+        ? guestSlugs.includes(product.slug)
+        : (optimisticWishlist ?? isWishlist);
 
-    const handleAddToCart = async (e: React.MouseEvent) => {
+    const addCartMutation = useMutation({
+        mutationFn: () => addToCart(product._id, 1),
+        onSuccess: (res) => {
+            if (res.success) {
+                if (res.isNewItem) incrementCart();
+                queryClient.invalidateQueries({ queryKey: shopKeys.counts });
+            } else {
+                toast.error(res.error || "Failed to add to cart");
+            }
+        },
+        onError: () => toast.error("Failed to add to cart"),
+    });
+
+    const toggleWishlistMutation = useMutation({
+        mutationFn: () => toggleWishlist(product._id),
+        onMutate: () => {
+            const wasWishlisted = localIsWishlisted;
+            setOptimisticWishlist(!wasWishlisted);
+            if (wasWishlisted) decrementWishlist();
+            else incrementWishlist();
+            return { wasWishlisted };
+        },
+        onError: (_err, _vars, ctx) => {
+            if (ctx) {
+                setOptimisticWishlist(ctx.wasWishlisted);
+                if (ctx.wasWishlisted) incrementWishlist();
+                else decrementWishlist();
+            }
+            toast.error("Failed to update wishlist");
+        },
+        onSuccess: (res, _vars, ctx) => {
+            if (guestSlugs.includes(product.slug)) {
+                toggleGuestWishlist(product.slug);
+            }
+            if (!res.success) {
+                if (ctx) {
+                    setOptimisticWishlist(ctx.wasWishlisted);
+                    if (ctx.wasWishlisted) incrementWishlist();
+                    else decrementWishlist();
+                }
+                toast.error(res.error || "Failed to update wishlist");
+            } else {
+                setOptimisticWishlist(Boolean(res.added));
+            }
+            queryClient.invalidateQueries({ queryKey: shopKeys.counts });
+        },
+    });
+
+    const isAddingToCart = addCartMutation.isPending;
+    const isLiking = toggleWishlistMutation.isPending;
+
+    const handleAddToCart = (e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
-
-        setIsAddingToCart(true);
-        const res = await addToCart(product._id, 1);
-        setIsAddingToCart(false);
-
-        if (res.success) {
-            if (res.isNewItem) incrementCart();
-        } else {
-            toast.error(res.error || "Failed to add to cart");
-        }
+        addCartMutation.mutate();
     };
 
-    const handleToggleWishlist = async (e: React.MouseEvent) => {
+    const handleToggleWishlist = (e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
 
         // Guest user → localStorage wishlist
-        if (!isLoggedIn) {
-            const added = guestWishlist.toggle(product.slug);
-            setLocalIsWishlisted(added);
+        if (!activeLoggedIn) {
+            const added = toggleGuestWishlist(product.slug);
             if (added) {
                 incrementWishlist();
             } else {
@@ -81,30 +124,7 @@ export default function ProductCard({ product, isWishlist, isFirstOrder = false,
         }
 
         // Logged-in user → server DB wishlist
-        const wasWishlisted = localIsWishlisted;
-        setLocalIsWishlisted(!wasWishlisted);
-        wasWishlisted ? decrementWishlist() : incrementWishlist();
-
-        setIsLiking(true);
-        const res = await toggleWishlist(product._id);
-        setIsLiking(false);
-
-        // Defensively remove from guest storage just in case
-        if (guestWishlist.has(product.slug)) {
-            guestWishlist.toggle(product.slug);
-        }
-
-        if (!res.success) {
-            toast.error(res.error || "Failed to update wishlist");
-        } else {
-            if (res.added) {
-                setLocalIsWishlisted(true);
-                incrementWishlist();
-            } else {
-                setLocalIsWishlisted(false);
-                decrementWishlist();
-            }
-        }
+        toggleWishlistMutation.mutate();
     };
 
     return (
@@ -182,9 +202,9 @@ export default function ProductCard({ product, isWishlist, isFirstOrder = false,
                         {/* ── Bottom Row: Price & Cart ── */}
                         <div className="relative z-20 flex items-center justify-between pt-4 border-t-2 border-black/5 mt-2">
                             <div className={`${bodyFont.className} flex flex-col items-start`}>
-                                {product.oldPrice > displayPrice && (
+                                {hasDiscount && (
                                     <span className="text-[12px] sm:text-[13px] text-gray-400 line-through decoration-[#c25b5e] decoration-2 mb-1">
-                                        Rs. {product.oldPrice.toFixed(2)}
+                                        Rs. {basePrice.toFixed(2)}
                                     </span>
                                 )}
                                 <span className="text-xl sm:text-2xl font-black text-[#15161b] leading-none">

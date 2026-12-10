@@ -69,6 +69,7 @@ export default function Footer() {
               <p className={`${titleFont.className} text-lg tracking-widest text-[#15161b] uppercase mb-2`}>Product</p>
               <a href="/products" className={`${textFont.className} text-base hover:translate-x-2 transition-transform`}>Our Drinks</a>
               <a href="/about" className={`${textFont.className} text-base hover:translate-x-2 transition-transform`}>Testimonials</a>
+              <a href="/track-order" className={`${textFont.className} text-base hover:translate-x-2 transition-transform`}>Track Order</a>
             </div>
 
             <div className="flex flex-col gap-3">
@@ -119,7 +120,7 @@ export default function Footer() {
       {/* Bottom Copyright */}
       <div className="w-full max-w-[1400px] mx-auto px-6 sm:px-16 lg:px-28 pt-6 pb-8 flex flex-col md:flex-row justify-between items-center gap-4 z-20 text-center md:text-left">
         <p className={`${textFont.className} text-sm text-white/80 font-medium tracking-wide`}>
-          © 2026 Lakshson Pvt Ltd(OPC). ALL RIGHTS RESERVED.
+          © 2026 Lakshson{"(OPC)"} Pvt. Ltd. ALL RIGHTS RESERVED.
         </p>
         <p className={`${textFont.className} text-sm text-white/80 font-medium tracking-wide`}>
           Built by{" "}

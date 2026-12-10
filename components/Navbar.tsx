@@ -5,11 +5,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { ShoppingCart, User, Heart, Menu, X, LogIn } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { authClient } from "@/lib/auth-client";
+import { shopCountsQueryOptions, shopKeys } from "@/lib/queries/shop";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useCartWishlistStore } from "@/store/useCartWishlistStore";
-import { getCartCount } from "@/actions/cart";
-import { getWishlistCount } from "@/actions/wishlist";
-
 import { useGuestWishlistStore } from "@/store/useGuestWishlistStore";
 
 const navLinks = [
@@ -23,7 +23,9 @@ const navLinks = [
 
 export default function Navbar({ initialIsAuthenticated = false }: { initialIsAuthenticated?: boolean }) {
   const pathname = usePathname();
-  const isAuthenticated = initialIsAuthenticated;
+  const queryClient = useQueryClient();
+  const { data: sessionData, isPending: isSessionPending } = authClient.useSession();
+  const isAuthenticated = isSessionPending ? initialIsAuthenticated : !!sessionData?.user;
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { openAuthModal } = useAuthStore();
@@ -40,19 +42,27 @@ export default function Navbar({ initialIsAuthenticated = false }: { initialIsAu
   const { cartCount, wishlistCount, setCartCount, setWishlistCount } = useCartWishlistStore();
   const guestWishlist = useGuestWishlistStore();
 
-  useEffect(() => {
-    // Cart count: works for both auth & guest (server handles cookies)
-    getCartCount().then(setCartCount);
+  const { data: countsData } = useQuery({
+    ...shopCountsQueryOptions(),
+    refetchOnMount: "always",
+  });
 
+  useEffect(() => {
+    if (!countsData) return;
+    setCartCount(countsData.cartCount);
+    if (isAuthenticated && countsData.wishlistCount !== null) {
+      setWishlistCount(countsData.wishlistCount);
+    }
+  }, [countsData, isAuthenticated, setCartCount, setWishlistCount]);
+
+  useEffect(() => {
     if (isAuthenticated) {
-      // Logged-in: wishlist from DB
-      getWishlistCount().then(setWishlistCount);
+      queryClient.invalidateQueries({ queryKey: shopKeys.counts });
     } else {
-      // Guest: wishlist from localStorage
       guestWishlist.hydrate();
       setWishlistCount(guestWishlist.slugs.length);
     }
-  }, [isAuthenticated, setCartCount, setWishlistCount, guestWishlist.slugs.length]);
+  }, [isAuthenticated, guestWishlist.slugs.length, setWishlistCount, queryClient]);
 
   useEffect(() => {
     const handleScroll = () => {

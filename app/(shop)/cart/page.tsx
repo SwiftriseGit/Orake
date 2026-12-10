@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { getCart } from "@/lib/data/cart";
-import { getOrders } from "@/lib/data/order";
 import { getSession } from "@/lib/session";
 import CartHero from "@/components/Cart/CartHero";
 import CartList from "@/components/Cart/CartList";
 import { Suspense } from "react";
 import { headers } from "next/headers";
+import { CartContentSkeleton } from "@/components/ShopSkeletons";
 
 export const metadata: Metadata = {
   title: "Your Cart — Orake",
@@ -14,18 +14,16 @@ export const metadata: Metadata = {
 
 async function CartContent() {
   await headers();
-  const [session, res, ordersData] = await Promise.all([
+  const [session, res] = await Promise.all([
     getSession(),
     getCart(),
-    getOrders(),
   ]);
   const items = res?.items ?? [];
-  const pastOrdersCount = ordersData.total;
   const isLoggedIn = !!session?.user;
   return (
     <>
       <CartHero itemCount={items.length} />
-      <CartList initialItems={items} pastOrdersCount={pastOrdersCount} isLoggedIn={isLoggedIn} />
+      <CartList initialItems={items} isLoggedIn={isLoggedIn} />
     </>
   );
 }
@@ -33,7 +31,7 @@ async function CartContent() {
 export default function CartPage() {
   return (
     <div className="min-h-screen bg-white">
-      <Suspense fallback={null}>
+      <Suspense fallback={<CartContentSkeleton />}>
         <CartContent />
       </Suspense>
     </div>

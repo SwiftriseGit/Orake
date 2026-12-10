@@ -2,16 +2,18 @@ import "server-only";
 // lib/data/admin-users.ts
 // Plain async data function (server-only).
 // GET functions must NOT be Server Actions (Server Actions run as POST).
-// Mutations (softDeleteUser, restoreUser) live in actions/admin-users.ts.
+// Mutations (blockUser, unblockUser, setUserAdminRole) live in actions/admin-users.ts.
 
 import { getDb } from "@/lib/db";
-import { ObjectId } from "mongodb";
+import type { UserRole } from "@/lib/roles";
+
+export type UserStatusFilter = "active" | "blocked" | "deleted";
 
 export interface UserFilters {
   search?: string;
-  role?: string;       // "all" | "user" | "admin"
+  role?: string;       // "all" | "user" | "admin" | "super_admin"
   provider?: string;   // "all" | "google" | "credential"
-  showDeleted?: boolean;
+  status?: UserStatusFilter;
   page?: number;
   limit?: number;
 }
@@ -22,9 +24,12 @@ export interface AdminUser {
   email: string;
   phone?: string;
   image?: string;
-  role: "user" | "admin";
+  role: UserRole;
   provider: "google" | "credential";
+  isBlocked?: boolean;
+  blockedAt?: string;
   isDelete?: boolean;
+  deletedAt?: string;
   emailVerified?: boolean;
   createdAt: string;
   updatedAt: string;
@@ -33,23 +38,30 @@ export interface AdminUser {
   wishlistCount: number;
 }
 
-export interface AdminUserStats {
-  orderCount: number;
-  cartCount: number;
-  wishlistCount: number;
-}
-
 // Admin user listing is NOT cached — it's live admin data
-export async function getAdminUsers(filters: UserFilters = {}): Promise<{ users: AdminUser[]; total: number; totalPages: number; page: number }> {
-  const { search = "", role = "all", provider = "all", showDeleted = false, page = 1, limit = 8 } = filters;
+export async function getAdminUsers(
+  filters: UserFilters = {}
+): Promise<{ users: AdminUser[]; total: number; totalPages: number; page: number }> {
+  const {
+    search = "",
+    role = "all",
+    provider = "all",
+    status = "active",
+    page = 1,
+    limit = 8,
+  } = filters;
   const db = await getDb();
 
   const match: Record<string, any> = {};
 
-  if (showDeleted) {
+  if (status === "blocked") {
+    match.isBlocked = true;
+    match.isDelete = { $ne: true };
+  } else if (status === "deleted") {
     match.isDelete = true;
   } else {
-    match.$or = [{ isDelete: false }, { isDelete: { $exists: false } }];
+    match.isDelete = { $ne: true };
+    match.isBlocked = { $ne: true };
   }
 
   if (role !== "all") match.role = role;
@@ -73,27 +85,27 @@ export async function getAdminUsers(filters: UserFilters = {}): Promise<{ users:
           $cond: {
             if: { $gt: [{ $size: "$accounts" }, 0] },
             then: { $arrayElemAt: ["$accounts.providerId", 0] },
-            else: "credential"
-          }
+            else: "credential",
+          },
         },
         orderCount: { $size: "$orderDocs" },
         cartCount: {
           $let: {
             vars: { firstCart: { $arrayElemAt: ["$cartDocs", 0] } },
-            in: { $ifNull: [{ $size: { $ifNull: ["$$firstCart.items", []] } }, 0] }
-          }
+            in: { $ifNull: [{ $size: { $ifNull: ["$$firstCart.items", []] } }, 0] },
+          },
         },
-        wishlistCount: { $size: "$wishlistDocs" }
-      }
+        wishlistCount: { $size: "$wishlistDocs" },
+      },
     },
     ...(provider !== "all" ? [{ $match: { provider } }] : []),
     { $project: { accounts: 0, orderDocs: 0, cartDocs: 0, wishlistDocs: 0 } },
     {
       $facet: {
         total: [{ $count: "count" }],
-        data: [{ $sort: { createdAt: -1 } }, { $skip: skip }, { $limit: limit }]
-      }
-    }
+        data: [{ $sort: { createdAt: -1 } }, { $skip: skip }, { $limit: limit }],
+      },
+    },
   ]).toArray();
 
   const total = results?.total?.[0]?.count ?? 0;
@@ -103,23 +115,5 @@ export async function getAdminUsers(filters: UserFilters = {}): Promise<{ users:
     total,
     page,
     totalPages: Math.ceil(total / limit),
-  };
-}
-
-export async function getUserStats(userId: string): Promise<AdminUserStats> {
-  const db = await getDb();
-  const userObjId = ObjectId.isValid(userId) ? new ObjectId(userId) : null;
-  const userQuery = userObjId ? { $in: [userId, userObjId] } : userId;
-
-  const [orderCount, cartDoc, wishlistCount] = await Promise.all([
-    db.collection("orders").countDocuments({ userId: userQuery }),
-    db.collection("carts").findOne({ userId: userQuery }, { projection: { items: 1 } }),
-    db.collection("wishlists").countDocuments({ userId: userQuery }),
-  ]);
-
-  return {
-    orderCount,
-    cartCount: (cartDoc as any)?.items?.length ?? 0,
-    wishlistCount,
   };
 }

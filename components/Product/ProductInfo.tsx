@@ -9,7 +9,10 @@ import { useCartWishlistStore } from "@/store/useCartWishlistStore";
 import { useGuestWishlistStore } from "@/store/useGuestWishlistStore";
 import { toggleWishlist } from "@/actions/wishlist";
 import { addToCart } from "@/actions/cart";
-import { useAuthStore } from "@/store/useAuthStore";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { shopKeys } from "@/lib/queries/shop";
+import { resolveProductPrices } from "@/lib/pricing";
+import { authClient } from "@/lib/auth-client";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 
@@ -34,22 +37,18 @@ interface ProductInfoProps {
     image: { publicId?: string; url: string } | string;
   };
   initialIsWishlisted?: boolean;
-  isFirstOrder?: boolean;
   isLoggedIn?: boolean;
 }
 
-export default function ProductInfo({ product, relatedProduct, initialIsWishlisted = false, isFirstOrder = false, isLoggedIn = false }: ProductInfoProps) {
-  const isAuthenticated = isLoggedIn;
-  const { openAuthModal } = useAuthStore();
-  
+export default function ProductInfo({ product, relatedProduct, initialIsWishlisted = false, isLoggedIn = false }: ProductInfoProps) {
+  const { data: sessionData, isPending: isSessionPending } = authClient.useSession();
+  const isAuthenticated = isSessionPending ? isLoggedIn : !!sessionData?.user;
+  const queryClient = useQueryClient();
   const router = useRouter();
   const [quantity, setQuantity] = useState(1);
   const [shippingOpen, setShippingOpen] = useState(false);
-  const [isWishlistLoading, setIsWishlistLoading] = useState(false);
-  const [isCartLoading, setIsCartLoading] = useState(false);
-  const [isBuyNowLoading, setIsBuyNowLoading] = useState(false);
 
-  const { setWishlistCount, setCartCount, incrementWishlist, decrementWishlist, incrementCart } = useCartWishlistStore();
+  const { incrementWishlist, decrementWishlist, incrementCart } = useCartWishlistStore();
   const guestWishlist = useGuestWishlistStore();
   
   const [isWishlisted, setIsWishlisted] = useState(initialIsWishlisted);
@@ -63,7 +62,67 @@ export default function ProductInfo({ product, relatedProduct, initialIsWishlist
     }
   }, [initialIsWishlisted, isAuthenticated, product.slug, guestWishlist.slugs]);
 
-  const handleToggleWishlist = async () => {
+  const wishlistMutation = useMutation({
+    mutationFn: () => toggleWishlist(product._id),
+    onMutate: () => {
+      const prevState = isWishlisted;
+      setIsWishlisted(!prevState);
+      return { prevState };
+    },
+    onError: (_error, _vars, ctx) => {
+      if (ctx) setIsWishlisted(ctx.prevState);
+      toast.error("An error occurred");
+    },
+    onSuccess: (result, _vars, ctx) => {
+      if (guestWishlist.has(product.slug)) {
+        guestWishlist.toggle(product.slug);
+      }
+      if (result.success) {
+        if (result.added) {
+          incrementWishlist();
+        } else {
+          decrementWishlist();
+        }
+        queryClient.invalidateQueries({ queryKey: shopKeys.counts });
+      } else {
+        if (ctx) setIsWishlisted(ctx.prevState);
+        toast.error(result.error || "Failed to update wishlist");
+      }
+    },
+  });
+
+  const addToCartMutation = useMutation({
+    mutationFn: () => addToCart(product._id, quantity),
+    onSuccess: (result) => {
+      if (result.success) {
+        if (result.isNewItem) incrementCart();
+        queryClient.invalidateQueries({ queryKey: shopKeys.counts });
+      } else {
+        toast.error(result.error || "Failed to add to cart");
+      }
+    },
+    onError: () => toast.error("An error occurred"),
+  });
+
+  const buyNowMutation = useMutation({
+    mutationFn: () => addToCart(product._id, quantity),
+    onSuccess: (result) => {
+      if (result.success) {
+        if (result.isNewItem) incrementCart();
+        queryClient.invalidateQueries({ queryKey: shopKeys.counts });
+        router.push('/cart');
+      } else {
+        toast.error(result.error || "Failed to add to cart");
+      }
+    },
+    onError: () => toast.error("An error occurred"),
+  });
+
+  const isWishlistLoading = wishlistMutation.isPending;
+  const isCartLoading = addToCartMutation.isPending;
+  const isBuyNowLoading = buyNowMutation.isPending;
+
+  const handleToggleWishlist = () => {
     // Guest user → localStorage wishlist
     if (!isAuthenticated) {
       const added = guestWishlist.toggle(product.slug);
@@ -77,76 +136,19 @@ export default function ProductInfo({ product, relatedProduct, initialIsWishlist
     }
 
     // Logged-in user → server DB wishlist
-    try {
-      setIsWishlistLoading(true);
-      const prevState = isWishlisted;
-      setIsWishlisted(!prevState);
-
-      const result = await toggleWishlist(product._id);
-      
-      // Defensively remove from guest storage just in case
-      if (guestWishlist.has(product.slug)) {
-          guestWishlist.toggle(product.slug);
-      }
-
-      if (result.success) {
-        if (result.added) {
-            incrementWishlist();
-        } else {
-            decrementWishlist();
-        }
-      } else {
-        setIsWishlisted(prevState);
-        toast.error(result.error || "Failed to update wishlist");
-      }
-    } catch (error) {
-      console.error(error);
-      setIsWishlisted(!isWishlisted);
-      toast.error("An error occurred");
-    } finally {
-      setIsWishlistLoading(false);
-    }
+    wishlistMutation.mutate();
   };
 
-  const handleAddToCart = async () => {
-
-    try {
-      setIsCartLoading(true);
-      const result = await addToCart(product._id, quantity);
-      if (result.success) {
-        if (result.isNewItem) incrementCart();
-      } else {
-        toast.error(result.error || "Failed to add to cart");
-      }
-    } catch (error) {
-      console.error(error);
-      toast.error("An error occurred");
-    } finally {
-      setIsCartLoading(false);
-    }
+  const handleAddToCart = () => {
+    addToCartMutation.mutate();
   };
 
-  const handleBuyNow = async () => {
-
-    try {
-      setIsBuyNowLoading(true);
-      const result = await addToCart(product._id, quantity);
-      if (result.success) {
-        if (result.isNewItem) incrementCart();
-        router.push('/cart');
-      } else {
-        toast.error(result.error || "Failed to add to cart");
-      }
-    } catch (error) {
-      console.error(error);
-      toast.error("An error occurred");
-    } finally {
-      setIsBuyNowLoading(false);
-    }
+  const handleBuyNow = () => {
+    buyNowMutation.mutate();
   };
 
-  const displayDiscount = !isAuthenticated ? 0 : (isFirstOrder ? 20 : product.discount);
-  const displayPrice = !isAuthenticated ? product.oldPrice : (isFirstOrder && product.oldPrice ? Math.round(product.oldPrice * 0.80) : product.price);
+  const { basePrice, effectivePrice: displayPrice, discountPercent: displayDiscount, hasDiscount } =
+    resolveProductPrices(product, isAuthenticated);
 
   return (
     <div className="flex flex-col pt-4 sm:pt-8">
@@ -177,9 +179,9 @@ export default function ProductInfo({ product, relatedProduct, initialIsWishlist
         </span>
         
         <div className="flex items-center gap-3 sm:mb-1">
-          {product.oldPrice > displayPrice && (
+          {hasDiscount && (
             <span className={`${bodyFont.className} text-lg sm:text-xl text-gray-400 line-through decoration-[#c25b5e] decoration-2`}>
-              Rs. {product.oldPrice.toFixed(2)}
+              Rs. {basePrice.toFixed(2)}
             </span>
           )}
           {displayDiscount > 0 && (

@@ -2,60 +2,146 @@
 // MUTATIONS ONLY. In Next.js App Router, Server Actions must ONLY be used for mutations (POST).
 // Data fetching (GET) belongs in lib/data/ (Server Components) or Route Handlers (app/api/...).
 
-import { getDb, connectDB } from "@/lib/db";
-import { Cart } from "@/models/Cart";
-import { Wishlist } from "@/models/Wishlist";
-import { Address } from "@/models/Address";
+import { getDb } from "@/lib/db";
 import { ObjectId } from "mongodb";
 import { updateTag } from "next/cache";
-import { requireAdmin } from "@/lib/session";
+import { requireAdmin, requireSuperAdmin } from "@/lib/session";
+import { isAdminRole, isSuperAdminRole } from "@/lib/roles";
 
-export async function softDeleteUser(userId: string): Promise<{ success: boolean; message: string }> {
+function buildUserIdMatchers(userId: string) {
+  const values: (string | ObjectId)[] = [userId];
+  if (ObjectId.isValid(userId)) {
+    values.push(new ObjectId(userId));
+  }
+  return values;
+}
+
+export async function blockUser(
+  userId: string
+): Promise<{ success: boolean; message: string }> {
   try {
-    await requireAdmin();
-    const db = await getDb();
+    const adminSession = await requireAdmin();
+    if (adminSession.user.id === userId) {
+      return { success: false, message: "You cannot block your own account" };
+    }
 
-    const result = await db.collection("user").updateOne(
-      { _id: new ObjectId(userId) },
-      { $set: { isDelete: true, updatedAt: new Date() } }
+    const db = await getDb();
+    const idCandidates = buildUserIdMatchers(userId);
+
+    const existing = await db.collection("user").findOne({ _id: { $in: idCandidates as any } });
+    if (!existing) {
+      return { success: false, message: "User not found" };
+    }
+    if (existing.isDelete) {
+      return { success: false, message: "Deleted accounts cannot be modified" };
+    }
+    if (isSuperAdminRole(existing.role)) {
+      return { success: false, message: "Super Admin accounts cannot be blocked" };
+    }
+    if (
+      isAdminRole(existing.role) &&
+      !isSuperAdminRole((adminSession.user as any).role)
+    ) {
+      return {
+        success: false,
+        message: "Only Super Admin can block Admin accounts",
+      };
+    }
+
+    await db.collection("user").updateOne(
+      { _id: { $in: idCandidates as any } },
+      {
+        $set: {
+          isBlocked: true,
+          blockedAt: new Date(),
+          updatedAt: new Date(),
+        },
+      }
     );
 
-    if (result.matchedCount === 0) return { success: false, message: "User not found" };
+    // Immediately terminate all active sessions for this user
+    await db.collection("session").deleteMany({ userId: { $in: idCandidates as any } });
 
-    // Immediately invalidate all active sessions
-    await db.collection("session").deleteMany({ userId: new ObjectId(userId) });
-
-    // Hard-delete ephemeral data (cart, wishlist, addresses)
-    await connectDB();
-    await Promise.all([
-      Cart.deleteOne({ userId }),
-      Wishlist.deleteMany({ userId }),
-      Address.deleteMany({ userId }),
-    ]);
-
-    // Orders are intentionally kept for financial records
     updateTag("admin-users");
     updateTag("admin-stats");
 
-    return { success: true, message: "User deleted successfully" };
+    return { success: true, message: "User blocked successfully" };
   } catch (error: any) {
-    return { success: false, message: error.message || "Failed to delete user" };
+    return { success: false, message: error.message || "Failed to block user" };
   }
 }
 
-export async function restoreUser(userId: string): Promise<{ success: boolean; message: string }> {
+export async function unblockUser(
+  userId: string
+): Promise<{ success: boolean; message: string }> {
   try {
     await requireAdmin();
     const db = await getDb();
+    const idCandidates = buildUserIdMatchers(userId);
+
     const result = await db.collection("user").updateOne(
-      { _id: new ObjectId(userId) },
-      { $set: { isDelete: false, updatedAt: new Date() } }
+      { _id: { $in: idCandidates as any } },
+      {
+        $set: { isBlocked: false, updatedAt: new Date() },
+        $unset: { blockedAt: "" },
+      }
     );
-    if (result.matchedCount === 0) return { success: false, message: "User not found" };
+
+    if (result.matchedCount === 0) {
+      return { success: false, message: "User not found" };
+    }
+
     updateTag("admin-users");
     updateTag("admin-stats");
-    return { success: true, message: "User restored successfully" };
+    return { success: true, message: "User unblocked successfully" };
   } catch (error: any) {
-    return { success: false, message: error.message || "Failed to restore user" };
+    return { success: false, message: error.message || "Failed to unblock user" };
+  }
+}
+
+export async function setUserAdminRole(
+  userId: string,
+  makeAdmin: boolean
+): Promise<{ success: boolean; message: string }> {
+  try {
+    const superAdminSession = await requireSuperAdmin();
+    if (superAdminSession.user.id === userId) {
+      return { success: false, message: "You cannot change your own role" };
+    }
+
+    const db = await getDb();
+    const idCandidates = buildUserIdMatchers(userId);
+    const existing = await db.collection("user").findOne({ _id: { $in: idCandidates as any } });
+
+    if (!existing) {
+      return { success: false, message: "User not found" };
+    }
+    if (existing.isDelete) {
+      return { success: false, message: "Cannot change role of a deleted account" };
+    }
+    if (isSuperAdminRole(existing.role)) {
+      return { success: false, message: "Super Admin role cannot be modified" };
+    }
+    if (makeAdmin && existing.isBlocked) {
+      return { success: false, message: "Unblock this user before granting admin access" };
+    }
+
+    const nextRole = makeAdmin ? "admin" : "user";
+    await db.collection("user").updateOne(
+      { _id: { $in: idCandidates as any } },
+      { $set: { role: nextRole, updatedAt: new Date() } }
+    );
+
+    updateTag("admin-users");
+    updateTag("admin-stats");
+
+    return {
+      success: true,
+      message: makeAdmin
+        ? "User promoted to Admin"
+        : "Admin access removed",
+    };
+  } catch (error: any) {
+    return { success: false, message: error.message || "Failed to update user role" };
   }
 }

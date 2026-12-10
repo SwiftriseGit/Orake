@@ -1,10 +1,12 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { titleFont, textFont } from "@/lib/fonts";
 import { authClient, getAuthErrorMessage } from "@/lib/auth-client";
+import { shopKeys } from "@/lib/queries/shop";
 import { useAuthStore } from "@/store/useAuthStore";
 
 import { syncGuestWishlist } from "@/actions/wishlist";
@@ -14,6 +16,7 @@ import { useGuestWishlistStore } from "@/store/useGuestWishlistStore";
 export default function VerifyOTPForm() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { otpEmail, otpSignupData, setOtpSignupData, redirectAfterLogin, setRedirectAfterLogin, closeAuthModal } = useAuthStore();
   const email = otpEmail || searchParams.get("email") || "";
 
@@ -106,6 +109,7 @@ export default function VerifyOTPForm() {
         }
 
         toast.success(isSignup ? "Account created! Welcome to Orake!" : "Welcome back!");
+        queryClient.invalidateQueries({ queryKey: shopKeys.counts });
         const queryRedirect = new URLSearchParams(window.location.search).get("redirect");
         const targetUrl = redirectAfterLogin || queryRedirect;
         setRedirectAfterLogin(null);

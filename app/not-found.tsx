@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { AlertTriangle, ArrowRight } from "lucide-react";
-import Image from "next/image";
 import { titleFont, textFont } from "@/lib/fonts";
 
 
@@ -35,7 +34,7 @@ export default function NotFound() {
 
         {/* Description */}
         <p className={`${textFont.className} text-gray-400 text-base sm:text-lg tracking-[0.1em] uppercase max-w-lg mx-auto mb-12`}>
-          The page you're looking for has evaporated. It might have been moved, deleted, or it never existed in the first place.
+          The page you&apos;re looking for has evaporated. It might have been moved, deleted, or it never existed in the first place.
         </p>
 
         {/* Actions */}

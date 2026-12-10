@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CheckCircle2, Package, X } from "lucide-react";
+import { CheckCircle2, Package, Truck, X } from "lucide-react";
 import { titleFont, textFont } from "@/lib/fonts";
 import Link from "next/link";
 
@@ -10,10 +10,17 @@ interface OrderSuccessModalProps {
   isOpen: boolean;
   onClose: () => void;
   orderId?: string;
-  paymentMethod?: string;
+  trackingUrl?: string;
+  isLoggedIn?: boolean;
 }
 
-export default function OrderSuccessModal({ isOpen, onClose, orderId, paymentMethod = "Razorpay" }: OrderSuccessModalProps) {
+export default function OrderSuccessModal({
+  isOpen,
+  onClose,
+  orderId,
+  trackingUrl,
+  isLoggedIn = false,
+}: OrderSuccessModalProps) {
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = "hidden";
@@ -24,8 +31,6 @@ export default function OrderSuccessModal({ isOpen, onClose, orderId, paymentMet
       document.body.style.overflow = "";
     };
   }, [isOpen]);
-
-  const isCOD = paymentMethod === "COD";
 
   return (
     <AnimatePresence>
@@ -63,31 +68,46 @@ export default function OrderSuccessModal({ isOpen, onClose, orderId, paymentMet
             </div>
 
             <h3 className={`${titleFont.className} text-2xl sm:text-3xl uppercase tracking-wide text-[#15161b] mb-4`}>
-              {isCOD ? "Order Placed!" : "Payment Successful!"}
+              Payment Successful!
             </h3>
             
             <p className={`${textFont.className} text-gray-500 text-sm sm:text-base mb-2`}>
-              {isCOD
-                ? "Your order has been placed successfully! You can pay when your order arrives at your doorstep."
-                : "Thank you for your order. We've received your payment and are processing your order right away."}
+              Thank you for your order! We&apos;ve received your payment and sent a confirmation email with your tracking link.
             </p>
             
             {orderId && (
-              <p className={`${textFont.className} text-gray-400 text-xs sm:text-sm mb-8`}>
+              <p className={`${textFont.className} text-gray-400 text-xs sm:text-sm mb-6`}>
                 Order ID: <span className="font-semibold text-[#15161b] font-mono">#{orderId}</span>
               </p>
             )}
 
+            {!isLoggedIn && (
+              <p className={`${textFont.className} text-xs text-gray-500 bg-gray-50 border border-gray-100 rounded-xl px-4 py-3 mb-6`}>
+                Signed up later with the same email? Your order will appear automatically in your Order History.
+              </p>
+            )}
+
             <div className="flex flex-col gap-3">
-              <Link
-                href="/account"
-                onClick={onClose}
-                className={`${textFont.className} w-full bg-[#15161b] hover:bg-[#c25b5e] text-white py-3.5 sm:py-4 rounded-full text-sm sm:text-base font-bold uppercase tracking-wider transition-all duration-300 hover:shadow-[0_10px_30px_rgba(194,91,94,0.3)] flex items-center justify-center gap-2`}
-              >
-                <Package size={18} /> View Orders
-              </Link>
+              {isLoggedIn ? (
+                <Link
+                  href="/account"
+                  onClick={onClose}
+                  className={`${textFont.className} w-full bg-[#15161b] hover:bg-[#c25b5e] text-white py-3.5 sm:py-4 rounded-full text-sm sm:text-base font-bold uppercase tracking-wider transition-all duration-300 hover:shadow-[0_10px_30px_rgba(194,91,94,0.3)] flex items-center justify-center gap-2`}
+                >
+                  <Package size={18} /> View Orders
+                </Link>
+              ) : (
+                <Link
+                  href={trackingUrl || (orderId ? `/track-order?order=${encodeURIComponent(orderId)}` : "/track-order")}
+                  onClick={onClose}
+                  className={`${textFont.className} w-full bg-[#15161b] hover:bg-[#c25b5e] text-white py-3.5 sm:py-4 rounded-full text-sm sm:text-base font-bold uppercase tracking-wider transition-all duration-300 hover:shadow-[0_10px_30px_rgba(194,91,94,0.3)] flex items-center justify-center gap-2`}
+                >
+                  <Truck size={18} /> Track Order
+                </Link>
+              )}
               <Link
                 href="/products"
+                onClick={onClose}
                 className={`${textFont.className} w-full bg-gray-100 hover:bg-gray-200 text-[#15161b] py-3.5 sm:py-4 rounded-full text-sm sm:text-base font-bold uppercase tracking-wider transition-colors text-center`}
               >
                 Continue Shopping

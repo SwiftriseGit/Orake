@@ -1,12 +1,7 @@
 import { connectDB } from "@/lib/db";
 import { Order } from "@/models/Order";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
-
-async function getSession() {
-  const reqHeaders = await headers();
-  return auth.api.getSession({ headers: reqHeaders });
-}
+import { getSession } from "@/lib/session";
+import { claimGuestOrdersForUser } from "@/lib/order-tracking";
 
 export async function getOrders() {
   // No 'use cache' — per-user data, always fresh
@@ -15,15 +10,15 @@ export async function getOrders() {
   if (!session?.user) return { orders: [], total: 0 };
 
   try {
-
     await connectDB();
+
+    if (session.user.email) {
+      await claimGuestOrdersForUser(session.user.id, session.user.email);
+    }
 
     const query = {
       userId: session.user.id,
-      // Exclude abandoned Razorpay checkouts (unpaid + still Pending)
-      $nor: [
-        { paymentMethod: 'Razorpay', isPaid: false, status: 'Pending' }
-      ]
+      isPaid: true,
     };
 
     const total = await Order.countDocuments(query);

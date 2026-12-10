@@ -1,12 +1,6 @@
 import { connectDB } from "@/lib/db";
 import { Address } from "@/models/Address";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
-
-async function getSession() {
-  const reqHeaders = await headers();
-  return auth.api.getSession({ headers: reqHeaders });
-}
+import { getSession } from "@/lib/session";
 
 export async function getAddresses() {
   const session = await getSession();

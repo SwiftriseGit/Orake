@@ -1,63 +1,40 @@
 "use client";
 import { ArrowRight, Tag, Shield, RotateCcw, Loader2 } from "lucide-react";
 import { titleFont, textFont } from "@/lib/fonts";
+import { MIN_ORDER_QTY } from "@/lib/order-state";
 import { useState, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { authClient, useSession } from "@/lib/auth-client";
-import { useAuthStore } from "@/store/useAuthStore";
 
 interface OrderSummaryProps {
   subtotal: number;
   savings: number;
   total: number;
   itemsQty: number;
-  pastOrdersCount: number;
-  onPaymentSuccess?: (orderId: string) => void;
+  isLoggedIn?: boolean;
 }
 
-export default function OrderSummary({ subtotal, savings, total, itemsQty, pastOrdersCount, onPaymentSuccess }: OrderSummaryProps) {
-  const [isProcessing, setIsProcessing] = useState(false);
+export default function OrderSummary({ subtotal, savings, itemsQty }: OrderSummaryProps) {
+  const [navigatingPath, setNavigatingPath] = useState<string | null>(null);
   const router = useRouter();
   const pathname = usePathname();
-  const { data: session, isPending: isSessionPending } = useSession();
-  const { openAuthModal, setRedirectAfterLogin } = useAuthStore();
+  const isProcessing = navigatingPath === pathname;
 
   useEffect(() => {
-    setIsProcessing(false);
-    const handlePageShow = () => setIsProcessing(false);
+    const handlePageShow = () => setNavigatingPath(null);
     window.addEventListener("pageshow", handlePageShow);
     return () => {
       window.removeEventListener("pageshow", handlePageShow);
-      setIsProcessing(false);
     };
-  }, [pathname]);
+  }, []);
 
   const originalSubtotal = subtotal + savings;
   const finalTotal = subtotal;
-  const isValidCheckout = itemsQty >= 2;
+  const isValidCheckout = itemsQty >= MIN_ORDER_QTY;
 
-  const handleCheckout = async () => {
+  const handleCheckout = () => {
     if (!isValidCheckout || isProcessing) return;
-
-    setIsProcessing(true);
-    try {
-      let activeUser = session?.user;
-      if (!activeUser && isSessionPending) {
-        const sessionRes = await authClient.getSession();
-        activeUser = sessionRes.data?.user;
-      }
-
-      if (!activeUser) {
-        setIsProcessing(false);
-        setRedirectAfterLogin("/checkout");
-        openAuthModal("login");
-        return;
-      }
-
-      router.push("/checkout");
-    } catch {
-      setIsProcessing(false);
-    }
+    setNavigatingPath(pathname);
+    router.push("/checkout");
   };
 
   return (
@@ -106,7 +83,7 @@ export default function OrderSummary({ subtotal, savings, total, itemsQty, pastO
         {!isValidCheckout && (
           <div className="bg-[#c25b5e]/10 border border-[#c25b5e]/20 rounded-xl p-4 mb-4 text-center">
             <p className={`${textFont.className} text-[#c25b5e] text-xs sm:text-sm font-bold uppercase tracking-widest`}>
-              Please add {2 - itemsQty} more item{2 - itemsQty > 1 ? 's' : ''} to checkout. Minimum order is 2 items.
+              Please add {MIN_ORDER_QTY - itemsQty} more item{MIN_ORDER_QTY - itemsQty > 1 ? 's' : ''} to checkout. Minimum order is {MIN_ORDER_QTY} items.
             </p>
           </div>
         )}

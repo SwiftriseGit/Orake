@@ -15,21 +15,32 @@ export async function getAdminStats() {
 
   const [mongoDb] = await Promise.all([getDb(), connectDB()]);
 
-  const [totalProducts, totalOrders, revenueResult, totalUsers] = await Promise.all([
-    Product.countDocuments(),
-    Order.countDocuments({ $nor: [{ paymentMethod: "Razorpay", isPaid: false, status: "Pending" }] }),
-    Order.aggregate([
-      { $match: { isPaid: true } },
-      { $group: { _id: null, total: { $sum: "$totalPrice" } } }
-    ]),
-    mongoDb.collection("user").countDocuments({ isDelete: { $ne: true } }),
-  ]);
+  const [totalProducts, totalOrders, revenueResult, totalUsers, pendingCancellations] =
+    await Promise.all([
+      Product.countDocuments(),
+      Order.countDocuments({ isPaid: true }),
+      Order.aggregate([
+        {
+          $match: {
+            isPaid: true,
+            isCancelled: { $ne: true },
+            status: { $ne: "Cancelled" },
+            cancellationStatus: { $ne: "APPROVED" },
+            refundStatus: { $nin: ["PENDING", "PROCESSED"] },
+          },
+        },
+        { $group: { _id: null, total: { $sum: "$totalPrice" } } },
+      ]),
+      mongoDb.collection("user").countDocuments({ isDelete: { $ne: true } }),
+      Order.countDocuments({ isPaid: true, cancellationStatus: "PENDING" }),
+    ]);
 
   return {
     totalProducts,
     totalUsers,
     totalOrders,
     totalRevenue: revenueResult[0]?.total ?? 0,
+    pendingCancellations,
   };
 }
 

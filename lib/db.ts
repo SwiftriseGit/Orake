@@ -1,6 +1,5 @@
 import mongoose from "mongoose";
 import { MongoClient } from "mongodb";
-import { connection } from "next/server";
 
 const MONGODB_URI = process.env.MONGODB_URI || "";
 
@@ -32,7 +31,7 @@ export async function getDb() {
 }
 
 // ─── Mongoose Connection (for app models: User, Product, Cart, etc.) ───
-let cached = (global as any).mongoose || { conn: null, promise: null };
+const cached = (global as any).mongoose || { conn: null, promise: null };
 
 export async function connectDB() {
   if (!MONGODB_URI) {

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getProductBySlug } from "@/lib/data/product";
+import { getProductBySlug, getAllProducts } from "@/lib/data/product";
 import { getProductReviews } from "@/lib/data/review";
 import { getUserWishlist } from "@/lib/data/wishlist";
 import Link from "next/link";
@@ -7,13 +7,12 @@ import { ArrowLeft } from "lucide-react";
 import ProductGallery from "@/components/Product/ProductGallery";
 import ProductInfo from "@/components/Product/ProductInfo";
 import ProductTabs from "@/components/Product/ProductTabs";
-import { getFeaturedProducts } from "@/lib/data/product";
 import { bodyFont } from "@/lib/fonts";
 
 import { Suspense } from "react";
 
-import { getOrders } from "@/lib/data/order";
 import { getSession } from "@/lib/session";
+import { ProductDetailContentSkeleton } from "@/components/ShopSkeletons";
 
 async function ProductDetailsContent({ params }: { params: Promise<{ slug: string }> }) {
     const resolvedParams = await params;
@@ -24,15 +23,14 @@ async function ProductDetailsContent({ params }: { params: Promise<{ slug: strin
         return notFound();
     }
 
-    // Fetch session, product reviews, wishlist status, and orders
-    const [session, wishlistItems, reviews, ordersData] = await Promise.all([
+    // Fetch session, product reviews, wishlist status, and all products in parallel
+    const [session, wishlistItems, reviews, allProducts] = await Promise.all([
         getSession(),
         getUserWishlist(),
         getProductReviews(product._id),
-        getOrders(),
+        getAllProducts(),
     ]);
     const isLoggedIn = !!session?.user;
-    const isFirstOrder = ordersData.total === 0;
     
     const isWishlisted = wishlistItems.includes(product._id.toString());
 
@@ -44,7 +42,6 @@ async function ProductDetailsContent({ params }: { params: Promise<{ slug: strin
         galleryImages = product.subImages.map((img: any) => typeof img === 'string' ? img : img?.url || '');
     }
 
-    const allProducts = await getFeaturedProducts();
     const relatedProducts = allProducts.filter(p => p._id !== product._id);
     const relatedProduct = relatedProducts.length > 0 ? relatedProducts[0] : allProducts[0];
 
@@ -56,7 +53,7 @@ async function ProductDetailsContent({ params }: { params: Promise<{ slug: strin
                 <ProductGallery galleryImages={galleryImages} productName={product.name} />
 
                 {/* RIGHT: Product Info */}
-                <ProductInfo product={product} relatedProduct={relatedProduct} initialIsWishlisted={isWishlisted} isFirstOrder={isFirstOrder} isLoggedIn={isLoggedIn} />
+                <ProductInfo product={product} relatedProduct={relatedProduct} initialIsWishlisted={isWishlisted} isLoggedIn={isLoggedIn} />
             </div>
 
             {/* Bottom Info Tabs */}
@@ -75,7 +72,7 @@ export default function ProductDetailsPage({ params }: { params: Promise<{ slug:
                 </Link>
             </div>
 
-            <Suspense fallback={<div className="max-w-7xl mx-auto px-6 text-center text-gray-400 py-20 font-bold uppercase tracking-wider">Loading product details...</div>}>
+            <Suspense fallback={<ProductDetailContentSkeleton />}>
                 <ProductDetailsContent params={params} />
             </Suspense>
         </main>

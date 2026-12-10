@@ -2,11 +2,11 @@ import "server-only";
 import { connectDB } from "@/lib/db";
 import { Order } from "@/models/Order";
 import { sendOrderConfirmationEmail } from "@/lib/mailer";
+import { buildTrackOrderPath, getAppBaseUrl } from "@/lib/order-tracking";
 
 /**
  * Atomically marks confirmationEmailSent=true and sends the order confirmation email
- * exactly once, and ONLY for confirmed orders (COD or paid online orders).
- * Unpaid online (Razorpay) pending/cancelled orders are never emailed.
+ * exactly once, and ONLY for paid online (Razorpay) orders.
  */
 export async function sendConfirmedOrderEmailOnce(orderId: string): Promise<boolean> {
   await connectDB();
@@ -15,8 +15,9 @@ export async function sendConfirmedOrderEmailOnce(orderId: string): Promise<bool
     {
       _id: orderId,
       confirmationEmailSent: { $ne: true },
+      isCancelled: { $ne: true },
       status: { $ne: "Cancelled" },
-      $or: [{ paymentMethod: "COD" }, { isPaid: true }],
+      isPaid: true,
     },
     { $set: { confirmationEmailSent: true } },
     { new: true }
@@ -32,15 +33,18 @@ export async function sendConfirmedOrderEmailOnce(orderId: string): Promise<bool
     return false;
   }
 
+  const orderNum = order.orderNumber || order._id.toString();
+  const trackUrl = `${getAppBaseUrl()}${buildTrackOrderPath(orderNum, targetEmail)}`;
+
   try {
     await sendOrderConfirmationEmail({
       to: targetEmail,
-      orderNumber: order.orderNumber || order._id.toString(),
+      orderNumber: orderNum,
       customerName: order.shippingAddress?.fullName || "Valued Customer",
       totalPrice: order.totalPrice,
-      paymentMethod: order.paymentMethod,
       shippingAddress: order.shippingAddress,
       orderItems: order.orderItems,
+      trackUrl,
     });
     return true;
   } catch (err) {

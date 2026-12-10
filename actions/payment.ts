@@ -93,7 +93,6 @@ export async function verifyPayment(
         $set: {
           isPaid: true,
           paidAt: new Date(),
-          status: "Processing",
           "paymentResult.paymentId": razorpay_payment_id,
           "paymentResult.status": "paid",
           "paymentResult.update_time": new Date().toISOString(),

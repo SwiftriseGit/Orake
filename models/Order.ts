@@ -6,6 +6,7 @@ export interface IOrder {
     orderNumber?: string;
     customerEmail?: string;
     userId?: mongoose.Schema.Types.ObjectId;
+    guestId?: string;
     guestEmail?: string;
     orderItems: IOrderItem[];
     shippingAddress: {
@@ -32,10 +33,26 @@ export interface IOrder {
     isPaid: boolean;
     paidAt?: Date;
     confirmationEmailSent?: boolean;
-    isDelivered: boolean;
-    deliveredAt?: Date;
-    status: "Pending" | "Processing" | "Shipped" | "Delivered" | "Cancelled";
     trackingLink?: string;
+    dispatchedAt?: Date;
+    isCancelled?: boolean;
+    cancelledAt?: Date;
+    cancellationStatus: "NONE" | "PENDING" | "APPROVED" | "REJECTED";
+    cancelReason?: string;
+    cancelRequestedAt?: Date;
+    cancelReviewedAt?: Date;
+    cancelRejectionReason?: string;
+    refundStatus: "NONE" | "PENDING" | "PROCESSED" | "FAILED";
+    refundResult?: {
+        id?: string;
+        status?: string;
+        amount?: number;
+        speed?: string;
+        arn?: string;
+        initiatedAt?: Date;
+        processedAt?: Date;
+        failedReason?: string;
+    };
 }
 
 const OrderSchema = new Schema<IOrder>({
@@ -54,6 +71,11 @@ const OrderSchema = new Schema<IOrder>({
         required: false,
         ref: "User"
     },
+    guestId: {
+        type: String,
+        required: false,
+        index: true
+    },
     guestEmail: {
         type: String,
         required: false
@@ -62,13 +84,14 @@ const OrderSchema = new Schema<IOrder>({
     shippingAddress: {
         fullName: { type: String, required: true },
         phone: { type: String, required: true },
+        email: { type: String, required: false },
         street: { type: String, required: true },
         city: { type: String, required: true },
         state: { type: String, required: true },
         postalCode: { type: String, required: true },
         country: { type: String, required: true }
     },
-    paymentMethod: { type: String, required: true },
+    paymentMethod: { type: String, required: true, default: "Razorpay" },
     paymentResult: {
         id: String,
         paymentId: String,
@@ -82,21 +105,41 @@ const OrderSchema = new Schema<IOrder>({
     isPaid: { type: Boolean, required: true, default: false },
     paidAt: { type: Date },
     confirmationEmailSent: { type: Boolean, default: false },
-    isDelivered: { type: Boolean, required: true, default: false },
-    deliveredAt: { type: Date },
-    status: {
-        type: String,
-        enum: ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"],
-        default: "Pending"
-    },
     trackingLink: {
         type: String,
         required: false
+    },
+    dispatchedAt: { type: Date },
+    isCancelled: { type: Boolean, default: false },
+    cancelledAt: { type: Date },
+    cancellationStatus: {
+        type: String,
+        enum: ["NONE", "PENDING", "APPROVED", "REJECTED"],
+        default: "NONE"
+    },
+    cancelReason: { type: String },
+    cancelRequestedAt: { type: Date },
+    cancelReviewedAt: { type: Date },
+    cancelRejectionReason: { type: String },
+    refundStatus: {
+        type: String,
+        enum: ["NONE", "PENDING", "PROCESSED", "FAILED"],
+        default: "NONE"
+    },
+    refundResult: {
+        id: { type: String, index: true, sparse: true },
+        status: { type: String },
+        amount: { type: Number },
+        speed: { type: String },
+        arn: { type: String },
+        initiatedAt: { type: Date },
+        processedAt: { type: Date },
+        failedReason: { type: String }
     }
 }, { timestamps: true });
 
 OrderSchema.pre("save", async function () {
-    // 1. Generate sequential orderNumber if this is a new order
+    // Generate sequential orderNumber if this is a new order
     if (!this.orderNumber) {
         const now = new Date();
         const istDate = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
@@ -111,54 +154,6 @@ OrderSchema.pre("save", async function () {
             { returnDocument: "after", upsert: true }
         );
         this.orderNumber = `${prefix}-${String(counter.seq).padStart(4, "0")}`;
-    }
-
-    // 2. Status sync for Delivered
-    if (this.status === "Delivered") {
-        this.isDelivered = true;
-        if (!this.deliveredAt) {
-            this.deliveredAt = new Date();
-        }
-        if (!this.isPaid) {
-            this.isPaid = true;
-            if (!this.paidAt) {
-                this.paidAt = new Date();
-            }
-        }
-    } else {
-        this.isDelivered = false;
-    }
-});
-
-OrderSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function () {
-    const update = this.getUpdate() as any;
-    if (!update) return;
-
-    const status = update.status ?? (update.$set && update.$set.status);
-    if (status !== undefined) {
-        if (status === "Delivered") {
-            if (update.$set) {
-                update.$set.isDelivered = true;
-                if (!update.$set.deliveredAt) update.$set.deliveredAt = new Date();
-                if (update.$set.isPaid === undefined) {
-                    update.$set.isPaid = true;
-                    if (!update.$set.paidAt) update.$set.paidAt = new Date();
-                }
-            } else {
-                update.isDelivered = true;
-                if (!update.deliveredAt) update.deliveredAt = new Date();
-                if (update.isPaid === undefined) {
-                    update.isPaid = true;
-                    if (!update.paidAt) update.paidAt = new Date();
-                }
-            }
-        } else {
-            if (update.$set) {
-                update.$set.isDelivered = false;
-            } else {
-                update.isDelivered = false;
-            }
-        }
     }
 });
 
