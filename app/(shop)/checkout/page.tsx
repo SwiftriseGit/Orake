@@ -25,6 +25,7 @@ async function CheckoutContent() {
   // Pass down session status to the client
   return (
     <CheckoutForm
+      key={session?.user?.id || "guest"}
       initialCartItems={cartData?.items || []}
       user={session?.user || null}
       initialAddresses={addresses}

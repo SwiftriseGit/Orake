@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
@@ -11,6 +11,18 @@ import { shopCountsQueryOptions, shopKeys } from "@/lib/queries/shop";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useCartWishlistStore } from "@/store/useCartWishlistStore";
 import { useGuestWishlistStore } from "@/store/useGuestWishlistStore";
+
+const subscribeToSubscriptionState = (onStoreChange: () => void) => {
+  window.addEventListener("orake_subscribed", onStoreChange);
+  window.addEventListener("storage", onStoreChange);
+  return () => {
+    window.removeEventListener("orake_subscribed", onStoreChange);
+    window.removeEventListener("storage", onStoreChange);
+  };
+};
+
+const getSubscriptionSnapshot = () => localStorage.getItem("orake_subscribed") === "true";
+const getSubscriptionServerSnapshot = () => false;
 
 const navLinks = [
   { path: "/", label: "Home" },
@@ -29,18 +41,15 @@ export default function Navbar({ initialIsAuthenticated = false }: { initialIsAu
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { openAuthModal } = useAuthStore();
-  const [isSubscribed, setIsSubscribed] = useState(false);
-
-  useEffect(() => {
-    setIsSubscribed(localStorage.getItem("orake_subscribed") === "true");
-
-    const handleSubscribed = () => setIsSubscribed(true);
-    window.addEventListener("orake_subscribed", handleSubscribed);
-    return () => window.removeEventListener("orake_subscribed", handleSubscribed);
-  }, []);
+  const isSubscribed = useSyncExternalStore(
+    subscribeToSubscriptionState,
+    getSubscriptionSnapshot,
+    getSubscriptionServerSnapshot
+  );
 
   const { cartCount, wishlistCount, setCartCount, setWishlistCount } = useCartWishlistStore();
-  const guestWishlist = useGuestWishlistStore();
+  const guestSlugsCount = useGuestWishlistStore((s) => s.slugs.length);
+  const hydrateGuestWishlist = useGuestWishlistStore((s) => s.hydrate);
 
   const { data: countsData } = useQuery({
     ...shopCountsQueryOptions(),
@@ -59,10 +68,10 @@ export default function Navbar({ initialIsAuthenticated = false }: { initialIsAu
     if (isAuthenticated) {
       queryClient.invalidateQueries({ queryKey: shopKeys.counts });
     } else {
-      guestWishlist.hydrate();
-      setWishlistCount(guestWishlist.slugs.length);
+      hydrateGuestWishlist();
+      setWishlistCount(guestSlugsCount);
     }
-  }, [isAuthenticated, guestWishlist.slugs.length, setWishlistCount, queryClient]);
+  }, [isAuthenticated, guestSlugsCount, hydrateGuestWishlist, setWishlistCount, queryClient]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -153,7 +162,7 @@ export default function Navbar({ initialIsAuthenticated = false }: { initialIsAu
                 )}
               </Link>
               {isAuthenticated ? (
-                <Link href="/account" className="hover:scale-110 transition-all">
+                <Link href="/account" className="hover:scale-110 transition-all" aria-label="My Account">
                   <User className="h-5 w-5 lg:h-6 lg:w-6" strokeWidth={2} />
                 </Link>
               ) : (

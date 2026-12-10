@@ -6,7 +6,7 @@ import { updateCartItemQty, removeFromCart } from "@/actions/cart";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { shopKeys } from "@/lib/queries/shop";
 import { authClient } from "@/lib/auth-client";
-import { resolveProductPrices } from "@/lib/pricing";
+import { resolveProductPrices, calculatePotentialMemberSavings } from "@/lib/pricing";
 import { toast } from "sonner";
 import { useCartWishlistStore } from "@/store/useCartWishlistStore";
 
@@ -83,6 +83,9 @@ export default function CartList({ initialItems: items, isLoggedIn = false }: { 
     }
     return sum;
   }, 0);
+  const potentialMemberSavings = activeLoggedIn
+    ? 0
+    : calculatePotentialMemberSavings(items);
   const total = subtotal;
 
   if (items.length === 0) return <EmptyCart />;
@@ -103,6 +106,7 @@ export default function CartList({ initialItems: items, isLoggedIn = false }: { 
         <OrderSummary 
           subtotal={subtotal} 
           savings={savings} 
+          potentialMemberSavings={potentialMemberSavings}
           total={total} 
           itemsQty={items.reduce((sum, i) => sum + i.qty, 0)}
           isLoggedIn={activeLoggedIn}

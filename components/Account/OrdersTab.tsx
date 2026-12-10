@@ -168,8 +168,16 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
 
   return (
     <div className="bg-white border border-gray-200 rounded-[2rem] p-5 sm:p-8 lg:p-10 shadow-[0_20px_50px_rgba(0,0,0,0.06)]">
-      <div className="flex items-center justify-between mb-6">
-        <h3 className={`${titleFont.className} text-xl sm:text-2xl uppercase tracking-wide text-[#15161b]`}>Order History</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
+        <div>
+          <h3 className={`${titleFont.className} text-xl sm:text-2xl uppercase tracking-wide text-[#15161b]`}>Order History</h3>
+          <Link
+            href="/track-order"
+            className={`${textFont.className} inline-flex items-center gap-1.5 text-[11px] font-semibold text-gray-500 hover:text-[#c25b5e] transition-colors mt-0.5`}
+          >
+            <Truck size={12} /> Placed a guest order with another email? Track Order →
+          </Link>
+        </div>
         {orders.length > 0 && <span className={`${textFont.className} text-xs text-gray-400`}>{orders.length} orders</span>}
       </div>
 
@@ -442,6 +450,11 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
           <Link href="/products" className={`${textFont.className} inline-block mt-4 bg-[#c25b5e] text-white px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest hover:bg-[#de3e4f] transition-colors`}>
             Start Shopping
           </Link>
+          <div className="mt-4">
+            <Link href="/track-order" className={`${textFont.className} text-xs font-semibold text-gray-500 hover:text-[#c25b5e] underline underline-offset-4 transition-colors`}>
+              Ordered as a guest? Track your order here
+            </Link>
+          </div>
         </div>
       )}
 

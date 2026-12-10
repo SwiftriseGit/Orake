@@ -57,3 +57,22 @@ export function resolveProductPrices(
     hasDiscount: discountedPrice < basePrice && effectiveDiscountPct > 0,
   };
 }
+
+/**
+ * Compute extra rupee savings a guest misses compared to signed-in member pricing.
+ */
+export function calculatePotentialMemberSavings(
+  items: { price: number; discountedPrice?: number; oldPrice?: number | null; discount?: number | null; qty?: number; quantity?: number }[]
+): number {
+  return items.reduce((sum, item) => {
+    const productInput = {
+      price: item.discountedPrice ?? item.price,
+      oldPrice: item.oldPrice,
+      discount: item.discount,
+    };
+    const guestPrice = resolveProductPrices(productInput, false).effectivePrice;
+    const memberPrice = resolveProductPrices(productInput, true).effectivePrice;
+    const count = item.qty ?? item.quantity ?? 0;
+    return sum + Math.max(0, guestPrice - memberPrice) * count;
+  }, 0);
+}

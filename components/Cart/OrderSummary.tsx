@@ -1,22 +1,33 @@
 "use client";
-import { ArrowRight, Tag, Shield, RotateCcw, Loader2 } from "lucide-react";
+import { ArrowRight, Tag, Shield, Clock, Loader2, LogIn, Sparkles, X } from "lucide-react";
 import { titleFont, textFont } from "@/lib/fonts";
 import { MIN_ORDER_QTY } from "@/lib/order-state";
 import { useState, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
+import { useAuthStore } from "@/store/useAuthStore";
 
 interface OrderSummaryProps {
   subtotal: number;
   savings: number;
+  potentialMemberSavings?: number;
   total: number;
   itemsQty: number;
   isLoggedIn?: boolean;
 }
 
-export default function OrderSummary({ subtotal, savings, itemsQty }: OrderSummaryProps) {
+export default function OrderSummary({
+  subtotal,
+  savings,
+  potentialMemberSavings = 0,
+  itemsQty,
+  isLoggedIn = false,
+}: OrderSummaryProps) {
   const [navigatingPath, setNavigatingPath] = useState<string | null>(null);
+  const [showGuestOfferModal, setShowGuestOfferModal] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
+  const { openAuthModal, setRedirectAfterLogin } = useAuthStore();
   const isProcessing = navigatingPath === pathname;
 
   useEffect(() => {
@@ -27,14 +38,43 @@ export default function OrderSummary({ subtotal, savings, itemsQty }: OrderSumma
     };
   }, []);
 
+  useEffect(() => {
+    if (showGuestOfferModal) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [showGuestOfferModal]);
+
   const originalSubtotal = subtotal + savings;
   const finalTotal = subtotal;
+  const memberTotal = Math.max(0, finalTotal - potentialMemberSavings);
+  const hasMemberDiscount = potentialMemberSavings > 0;
   const isValidCheckout = itemsQty >= MIN_ORDER_QTY;
+
+  const proceedToCheckout = () => {
+    if (!isValidCheckout || isProcessing) return;
+    setShowGuestOfferModal(false);
+    setNavigatingPath(pathname);
+    router.push("/checkout");
+  };
 
   const handleCheckout = () => {
     if (!isValidCheckout || isProcessing) return;
-    setNavigatingPath(pathname);
-    router.push("/checkout");
+    if (!isLoggedIn) {
+      setShowGuestOfferModal(true);
+      return;
+    }
+    proceedToCheckout();
+  };
+
+  const handleSignInForDiscount = () => {
+    setShowGuestOfferModal(false);
+    setRedirectAfterLogin("/checkout");
+    openAuthModal("login");
   };
 
   return (
@@ -103,15 +143,112 @@ export default function OrderSummary({ subtotal, savings, itemsQty }: OrderSumma
         <div className="flex items-center justify-center gap-6 mt-6 pt-5 border-t border-white/5">
           {[
             { icon: Shield, label: "Secure" },
-            { icon: RotateCcw, label: "Returns" },
+            { icon: Clock, label: "12h Free Cancel" },
           ].map(({ icon: Icon, label }) => (
             <div key={label} className="flex items-center gap-2">
-              <Icon size={16} className="text-gray-500" />
-              <span className={`${textFont.className} text-xs sm:text-sm text-gray-500 uppercase tracking-widest font-medium`}>{label}</span>
+              <Icon size={16} className="text-gray-400" />
+              <span className={`${textFont.className} text-xs sm:text-sm text-gray-400 uppercase tracking-widest font-medium`}>{label}</span>
             </div>
           ))}
         </div>
+        <p className={`${textFont.className} text-[11px] text-gray-400 text-center mt-2.5 leading-relaxed`}>
+          Cancel within 12 hours of placing your order (before dispatch) for a full refund.
+        </p>
       </div>
+
+      {/* Guest Offer Modal (2 options only: Sign In & Claim Discount vs Continue Without Discount) */}
+      <AnimatePresence>
+        {showGuestOfferModal && (
+          <div className="fixed inset-0 z-[70] flex items-center justify-center px-3 sm:px-6 py-4 bg-black/60 backdrop-blur-md">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0"
+              onClick={() => setShowGuestOfferModal(false)}
+            />
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              className="relative z-10 w-full max-w-[460px] bg-white rounded-3xl shadow-2xl overflow-hidden p-6 sm:p-8 text-center"
+            >
+              <button
+                type="button"
+                onClick={() => setShowGuestOfferModal(false)}
+                aria-label="Close offer modal"
+                className="absolute top-3.5 right-3.5 text-gray-400 hover:text-gray-800 hover:bg-gray-100 p-1.5 rounded-full transition-colors"
+              >
+                <X size={18} />
+              </button>
+
+              <div className="w-16 h-16 bg-[#c25b5e]/10 rounded-full flex items-center justify-center mx-auto mb-4 text-[#c25b5e]">
+                <Sparkles size={28} />
+              </div>
+
+              <span className={`${textFont.className} inline-block bg-[#f2c56f]/25 text-[#9a6b0e] px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest mb-3`}>
+                Member Discount Offer
+              </span>
+
+              <h3 className={`${titleFont.className} text-2xl sm:text-3xl uppercase tracking-wide text-[#15161b] mb-2`}>
+                {hasMemberDiscount
+                  ? `You're Losing ₹${potentialMemberSavings.toFixed(0)} Extra Discount!`
+                  : "Unlock Extra Member Savings!"}
+              </h3>
+
+              <p className={`${textFont.className} text-gray-500 text-xs sm:text-sm leading-relaxed mb-5`}>
+                {hasMemberDiscount
+                  ? `Sign in with a quick email OTP before checking out to save ₹${potentialMemberSavings.toFixed(0)} instantly on your cart.`
+                  : "Sign in with a quick email OTP to unlock member pricing on discounted packs, saved addresses, and instant order history."}
+              </p>
+
+              {hasMemberDiscount && (
+                <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 mb-6 space-y-2 text-left">
+                  <div className="flex items-center justify-between text-xs sm:text-sm">
+                    <span className={`${textFont.className} text-gray-500`}>Guest Price</span>
+                    <span className={`${textFont.className} font-semibold text-gray-400 line-through`}>
+                      ₹{finalTotal.toFixed(0)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm sm:text-base">
+                    <span className={`${textFont.className} font-bold text-[#15161b]`}>With Sign In</span>
+                    <div className="flex items-center gap-2">
+                      <span className={`${textFont.className} text-[11px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full`}>
+                        Save ₹{potentialMemberSavings.toFixed(0)}
+                      </span>
+                      <span className={`${titleFont.className} text-xl text-[#c25b5e]`}>
+                        ₹{memberTotal.toFixed(0)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-col gap-3">
+                <button
+                  type="button"
+                  onClick={handleSignInForDiscount}
+                  className={`${textFont.className} w-full bg-[#c25b5e] hover:bg-[#de3e4f] text-white py-3.5 sm:py-4 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-widest transition-all duration-300 shadow-[0_8px_20px_rgba(194,91,94,0.25)] flex items-center justify-center gap-2`}
+                >
+                  <LogIn size={16} />
+                  {hasMemberDiscount
+                    ? `Sign In & Save ₹${potentialMemberSavings.toFixed(0)}`
+                    : "Sign In for Member Benefits"}
+                </button>
+                <button
+                  type="button"
+                  onClick={proceedToCheckout}
+                  className={`${textFont.className} w-full bg-gray-100 hover:bg-gray-200 text-[#15161b] py-3.5 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-widest transition-colors`}
+                >
+                  Continue Without Discount
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

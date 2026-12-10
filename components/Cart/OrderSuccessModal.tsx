@@ -74,6 +74,9 @@ export default function OrderSuccessModal({
             <p className={`${textFont.className} text-gray-500 text-sm sm:text-base mb-2`}>
               Thank you for your order! We&apos;ve received your payment and sent a confirmation email with your tracking link.
             </p>
+            <p className={`${textFont.className} text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 text-xs font-medium mb-4`}>
+              You can request cancellation within <strong>12 hours</strong> of placing this order (before dispatch).
+            </p>
             
             {orderId && (
               <p className={`${textFont.className} text-gray-400 text-xs sm:text-sm mb-6`}>

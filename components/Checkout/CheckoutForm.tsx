@@ -8,14 +8,14 @@ import { clearCart } from "@/actions/cart";
 import { placeOrder, deleteAbandonedOrder } from "@/actions/order";
 import { verifyPayment } from "@/actions/payment";
 import { toast } from "sonner";
-import { Loader2, X, MapPin, ShieldCheck, LogIn, CreditCard } from "lucide-react";
+import { Loader2, X, ShieldCheck, LogIn, CreditCard, Clock } from "lucide-react";
 import OrderSuccessModal from "../Cart/OrderSuccessModal";
 import { addAddress } from "@/actions/address";
 import { useQueryClient } from "@tanstack/react-query";
 import { shopKeys } from "@/lib/queries/shop";
 import { useCartWishlistStore } from "@/store/useCartWishlistStore";
 import { useAuthStore } from "@/store/useAuthStore";
-import { resolveProductPrices } from "@/lib/pricing";
+import { resolveProductPrices, calculatePotentialMemberSavings } from "@/lib/pricing";
 import { MIN_ORDER_QTY } from "@/lib/order-state";
 
 export default function CheckoutForm({
@@ -279,6 +279,9 @@ export default function CheckoutForm({
     0
   );
   const memberSavings = Math.max(0, originalSubtotal - subtotal);
+  const potentialMemberSavings = isAuthenticated
+    ? 0
+    : calculatePotentialMemberSavings(cartItems);
   const shipping = subtotal > 999 ? 0 : 99;
   const total = subtotal + shipping;
 
@@ -308,10 +311,14 @@ export default function CheckoutForm({
             </div>
             <div>
               <p className={`${textFont.className} text-sm font-bold`}>
-                Checking out as Guest
+                {potentialMemberSavings > 0
+                  ? `You're Losing ₹${potentialMemberSavings.toFixed(0)} Extra Member Discount`
+                  : "Checking out as Guest"}
               </p>
               <p className={`${textFont.className} text-xs text-gray-300 mt-0.5`}>
-                Sign in to unlock member discounts and access saved addresses — or continue directly below.
+                {potentialMemberSavings > 0
+                  ? `Sign in with OTP to save ₹${potentialMemberSavings.toFixed(0)} instantly and use saved addresses — or continue without discount below.`
+                  : "Sign in to unlock member discounts and access saved addresses — or continue directly below."}
               </p>
             </div>
           </div>
@@ -323,7 +330,7 @@ export default function CheckoutForm({
             }}
             className={`${textFont.className} inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest bg-[#c25b5e] hover:bg-[#de3e4f] text-white transition-colors shrink-0`}
           >
-            <LogIn size={14} /> Sign In for Discount
+            <LogIn size={14} /> {potentialMemberSavings > 0 ? `Sign In & Save ₹${potentialMemberSavings.toFixed(0)}` : "Sign In for Discount"}
           </button>
         </div>
       )}
@@ -547,6 +554,20 @@ export default function CheckoutForm({
               </div>
             </div>
 
+            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5 flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                <Clock size={18} />
+              </div>
+              <div>
+                <p className={`${textFont.className} text-xs sm:text-sm font-bold text-[#15161b]`}>
+                  12-Hour Easy Cancellation Window
+                </p>
+                <p className={`${textFont.className} text-xs text-gray-600 mt-0.5 leading-relaxed`}>
+                  You can cancel your order within <strong className="text-[#15161b]">12 hours</strong> of placing it (as long as it hasn&apos;t been dispatched yet) for a full Razorpay refund.
+                </p>
+              </div>
+            </div>
+
             <button
               type="submit"
               disabled={processing || cartItems.length === 0 || !meetsMinQty}
@@ -608,6 +629,13 @@ export default function CheckoutForm({
                 <span>Total</span>
                 <span className="text-[#c25b5e]">Rs. {total.toFixed(2)}</span>
               </div>
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-white/10 flex items-start gap-2.5 text-xs text-gray-300">
+              <Clock size={15} className="text-[#f2c56f] shrink-0 mt-0.5" />
+              <p className={`${textFont.className} leading-relaxed`}>
+                <span className="font-bold text-white">12-Hour Cancellation:</span> You can cancel within 12 hours of ordering (before dispatch).
+              </p>
             </div>
           </div>
         </div>
