@@ -12,7 +12,6 @@ export type UserStatusFilter = "active" | "blocked" | "deleted";
 export interface UserFilters {
   search?: string;
   role?: string;       // "all" | "user" | "admin" | "super_admin"
-  provider?: string;   // "all" | "google" | "credential"
   status?: UserStatusFilter;
   page?: number;
   limit?: number;
@@ -25,7 +24,6 @@ export interface AdminUser {
   phone?: string;
   image?: string;
   role: UserRole;
-  provider: "google" | "credential";
   isBlocked?: boolean;
   blockedAt?: string;
   isDelete?: boolean;
@@ -45,14 +43,13 @@ export async function getAdminUsers(
   const {
     search = "",
     role = "all",
-    provider = "all",
     status = "active",
     page = 1,
     limit = 8,
   } = filters;
   const db = await getDb();
 
-  const match: Record<string, any> = {};
+  const match: Record<string, unknown> = {};
 
   if (status === "blocked") {
     match.isBlocked = true;
@@ -68,26 +65,18 @@ export async function getAdminUsers(
 
   if (search.trim()) {
     const regex = { $regex: search.trim(), $options: "i" };
-    match.$and = [...(match.$and || []), { $or: [{ name: regex }, { email: regex }, { phone: regex }] }];
+    match.$or = [{ name: regex }, { email: regex }, { phone: regex }];
   }
 
   const skip = (page - 1) * limit;
 
   const [results] = await db.collection("user").aggregate([
     { $match: match },
-    { $lookup: { from: "account", localField: "_id", foreignField: "userId", as: "accounts" } },
     { $lookup: { from: "orders", localField: "_id", foreignField: "userId", as: "orderDocs" } },
     { $lookup: { from: "carts", localField: "_id", foreignField: "userId", as: "cartDocs" } },
     { $lookup: { from: "wishlists", localField: "_id", foreignField: "userId", as: "wishlistDocs" } },
     {
       $addFields: {
-        provider: {
-          $cond: {
-            if: { $gt: [{ $size: "$accounts" }, 0] },
-            then: { $arrayElemAt: ["$accounts.providerId", 0] },
-            else: "credential",
-          },
-        },
         orderCount: { $size: "$orderDocs" },
         cartCount: {
           $let: {
@@ -98,8 +87,7 @@ export async function getAdminUsers(
         wishlistCount: { $size: "$wishlistDocs" },
       },
     },
-    ...(provider !== "all" ? [{ $match: { provider } }] : []),
-    { $project: { accounts: 0, orderDocs: 0, cartDocs: 0, wishlistDocs: 0 } },
+    { $project: { orderDocs: 0, cartDocs: 0, wishlistDocs: 0 } },
     {
       $facet: {
         total: [{ $count: "count" }],

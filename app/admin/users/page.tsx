@@ -11,14 +11,13 @@ import { AdminTableSkeleton } from "@/components/admin/AdminSkeletons";
 async function AdminUsersContent({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string; role?: string; provider?: string; status?: string; page?: string }>;
+  searchParams: Promise<{ search?: string; role?: string; status?: string; page?: string }>;
 }) {
   await connection();
   const params = await searchParams;
   const filters = normalizeUserFilters({
     search: params.search || "",
     role: params.role || "all",
-    provider: params.provider || "all",
     status: (params.status as UserStatusFilter) || "active",
     page: Number(params.page) || 1,
     limit: 8,
@@ -27,17 +26,19 @@ async function AdminUsersContent({
   const queryClient = makeQueryClient();
   const [adminSession] = await Promise.all([
     getAdminSession(),
-    queryClient.prefetchQuery({
-      queryKey: adminKeys.users(filters),
-      queryFn: () => getAdminUsers(filters),
-    }),
+    queryClient
+      .query({
+        queryKey: adminKeys.users(filters),
+        queryFn: () => getAdminUsers(filters),
+      })
+      .catch(() => {}),
   ]);
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <AdminUsersClient
         initialFilters={filters}
-        currentUserRole={(adminSession?.user as any)?.role || "admin"}
+        currentUserRole={(adminSession?.user as { role?: string } | undefined)?.role || "admin"}
         currentUserId={adminSession?.user?.id || ""}
       />
     </HydrationBoundary>
@@ -47,7 +48,7 @@ async function AdminUsersContent({
 export default function AdminUsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string; role?: string; provider?: string; status?: string; page?: string }>;
+  searchParams: Promise<{ search?: string; role?: string; status?: string; page?: string }>;
 }) {
   return (
     <Suspense fallback={<AdminTableSkeleton filtersCount={2} />}>

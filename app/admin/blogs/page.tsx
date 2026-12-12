@@ -26,10 +26,12 @@ async function AdminBlogsContent({
   });
 
   const queryClient = makeQueryClient();
-  await queryClient.prefetchQuery({
-    queryKey: adminKeys.blogs(filters),
-    queryFn: () => getAdminBlogs(filters),
-  });
+  await queryClient
+    .query({
+      queryKey: adminKeys.blogs(filters),
+      queryFn: () => getAdminBlogs(filters),
+    })
+    .catch(() => {});
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

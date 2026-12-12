@@ -23,10 +23,12 @@ async function AdminCancellationsContent({
   });
 
   const queryClient = makeQueryClient();
-  await queryClient.prefetchQuery({
-    queryKey: adminKeys.cancellations(filters),
-    queryFn: () => getAdminCancellations(filters),
-  });
+  await queryClient
+    .query({
+      queryKey: adminKeys.cancellations(filters),
+      queryFn: () => getAdminCancellations(filters),
+    })
+    .catch(() => {});
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

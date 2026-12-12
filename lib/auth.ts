@@ -48,7 +48,7 @@ export const auth = betterAuth({
 			if (isOtpSend || isOtpVerify) {
 				const existing = await ctx.context.internalAdapter.findUserByEmail(email);
 				const existingUser =
-					(existing?.user as any) ||
+					(existing?.user as { isBlocked?: boolean; isDelete?: boolean } | undefined) ||
 					(await (await getDb()).collection("user").findOne({ email }));
 
 				if (existingUser?.isBlocked) {
@@ -119,12 +119,13 @@ export const auth = betterAuth({
         before: async (session, ctx) => {
           if (!ctx) return;
           const user = await ctx.context.internalAdapter.findUserById(session.userId);
-          if ((user as any)?.isBlocked) {
+          const userFlags = user as { isBlocked?: boolean; isDelete?: boolean } | null | undefined;
+          if (userFlags?.isBlocked) {
             throw new APIError("FORBIDDEN", {
               message: "Your account has been blocked by the administrator. Please contact support.",
             });
           }
-          if ((user as any)?.isDelete) {
+          if (userFlags?.isDelete) {
             throw new APIError("FORBIDDEN", {
               message: "This account has been deleted. Please contact support.",
             });
@@ -143,13 +144,6 @@ export const auth = betterAuth({
       },
     }),
   ],
-
-  socialProviders: {
-    google: {
-      clientId: process.env.GOOGLE_CLIENT_ID as string,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
-    },
-  },
 
   user: {
     additionalFields: {

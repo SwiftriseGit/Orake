@@ -24,10 +24,12 @@ async function AdminOrdersContent({
   });
 
   const queryClient = makeQueryClient();
-  await queryClient.prefetchQuery({
-    queryKey: adminKeys.orders(filters),
-    queryFn: () => getAdminOrders(filters),
-  });
+  await queryClient
+    .query({
+      queryKey: adminKeys.orders(filters),
+      queryFn: () => getAdminOrders(filters),
+    })
+    .catch(() => {});
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

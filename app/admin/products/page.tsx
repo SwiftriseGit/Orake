@@ -21,10 +21,12 @@ async function AdminProductsContent({
   });
 
   const queryClient = makeQueryClient();
-  await queryClient.prefetchQuery({
-    queryKey: adminKeys.products(filters),
-    queryFn: () => getAdminProducts(filters),
-  });
+  await queryClient
+    .query({
+      queryKey: adminKeys.products(filters),
+      queryFn: () => getAdminProducts(filters),
+    })
+    .catch(() => {});
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

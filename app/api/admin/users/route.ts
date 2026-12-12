@@ -13,7 +13,6 @@ export async function GET(req: NextRequest) {
   const filters = normalizeUserFilters({
     search: searchParams.get("search") || "",
     role: searchParams.get("role") || "all",
-    provider: searchParams.get("provider") || "all",
     status: (searchParams.get("status") as UserStatusFilter) || "active",
     page: Number(searchParams.get("page") || 1),
     limit: Number(searchParams.get("limit") || 8),

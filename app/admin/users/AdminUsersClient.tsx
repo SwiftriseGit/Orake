@@ -30,15 +30,6 @@ import { useDebouncedCallback } from "@/hooks/useDebounce";
 import Pagination from "@/components/admin/Pagination";
 import { AdminTableSkeleton } from "@/components/admin/AdminSkeletons";
 
-function ProviderBadge({ provider }: { provider?: string }) {
-  const isGoogle = provider === "google";
-  return (
-    <span className={`${tx.className} inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full ${isGoogle ? "bg-blue-100 text-blue-700" : "bg-gray-100 text-gray-600"}`}>
-      {isGoogle ? "Google" : "Email"}
-    </span>
-  );
-}
-
 function Avatar({ user }: { user: Pick<AdminUser, "image" | "name"> }) {
   if (user.image) return <img src={user.image} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />;
   return <span className="text-white text-xs font-bold">{user.name?.charAt(0)?.toUpperCase() || "?"}</span>;
@@ -68,9 +59,6 @@ function syncUrl(filters: ReturnType<typeof normalizeUserFilters>) {
 
   if (filters.role && filters.role !== "all") url.searchParams.set("role", filters.role);
   else url.searchParams.delete("role");
-
-  if (filters.provider && filters.provider !== "all") url.searchParams.set("provider", filters.provider);
-  else url.searchParams.delete("provider");
 
   if (filters.status && filters.status !== "active") url.searchParams.set("status", filters.status);
   else url.searchParams.delete("status");
@@ -235,7 +223,7 @@ export default function AdminUsersClient({
   });
 
   if (isPending && !data) {
-    return <AdminTableSkeleton filtersCount={3} />;
+    return <AdminTableSkeleton filtersCount={2} />;
   }
 
   const users = data?.users ?? [];
@@ -245,7 +233,7 @@ export default function AdminUsersClient({
   const canManageAdmins = isSuperAdminRole(currentUserRole);
   const isMutating =
     blockMutation.isPending || unblockMutation.isPending || roleMutation.isPending;
-  const hasActiveFilters = Boolean(filters.search) || filters.role !== "all" || filters.provider !== "all";
+  const hasActiveFilters = Boolean(filters.search) || filters.role !== "all";
 
   const statusTabs: { key: UserStatusFilter; label: string; activeCls: string }[] = [
     { key: "active", label: "Active", activeCls: "bg-[#15161b] text-white border-[#15161b]" },
@@ -307,20 +295,11 @@ export default function AdminUsersClient({
             <option value="admin">Admin</option>
             <option value="super_admin">Super Admin</option>
           </select>
-          <select
-            value={filters.provider}
-            onChange={(e) => updateFilters({ provider: e.target.value, page: 1 })}
-            className={`${tx.className} bg-white border border-gray-200 px-3 py-2 rounded-xl text-xs font-semibold text-gray-500 focus:border-[#c25b5e] focus:outline-none cursor-pointer`}
-          >
-            <option value="all">All Providers</option>
-            <option value="google">Google</option>
-            <option value="credential">Email</option>
-          </select>
           {hasActiveFilters && (
             <button
               onClick={() => {
                 setSearchValue("");
-                updateFilters({ search: "", role: "all", provider: "all", page: 1 });
+                updateFilters({ search: "", role: "all", page: 1 });
               }}
               className={`${tx.className} px-3 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center gap-1`}
             >
@@ -340,7 +319,7 @@ export default function AdminUsersClient({
                 <button
                   onClick={() => {
                     setSearchValue("");
-                    updateFilters({ search: "", role: "all", provider: "all", page: 1 });
+                    updateFilters({ search: "", role: "all", page: 1 });
                   }}
                   className={`${tx.className} text-xs text-[#c25b5e] underline`}
                 >
@@ -352,7 +331,7 @@ export default function AdminUsersClient({
             <table className="w-full min-w-[640px]">
               <thead className="sticky top-0 z-10">
                 <tr className="bg-gray-50/90 backdrop-blur-sm border-b border-gray-100">
-                  {["User", "Provider", "Role", "Orders", "Status", "Joined", ""].map((h) => (
+                  {["User", "Role", "Orders", "Status", "Joined", ""].map((h) => (
                     <th key={h} className={`${tx.className} text-left px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400 whitespace-nowrap`}>
                       {h}
                     </th>
@@ -378,7 +357,6 @@ export default function AdminUsersClient({
                           </div>
                         </div>
                       </td>
-                      <td className="px-5 py-3"><ProviderBadge provider={user.provider} /></td>
                       <td className="px-5 py-3">
                         <span className={`${tx.className} text-[9px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full whitespace-nowrap ${getRoleBadgeStyle(user.role)}`}>
                           {formatRoleLabel(user.role)}
@@ -575,7 +553,6 @@ export default function AdminUsersClient({
                 <div className="min-w-0">
                   <p className={`${tf.className} text-xl text-[#15161b] uppercase tracking-wide truncate`}>{viewUser.name}</p>
                   <div className="flex flex-wrap gap-1.5 mt-1.5">
-                    <ProviderBadge provider={viewUser.provider} />
                     <span className={`${tx.className} text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full ${getRoleBadgeStyle(viewUser.role)}`}>
                       {formatRoleLabel(viewUser.role)}
                     </span>

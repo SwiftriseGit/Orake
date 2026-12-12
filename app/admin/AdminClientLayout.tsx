@@ -64,21 +64,29 @@ export default function AdminClientLayout({
     pendingNav && pendingNav.from === pathname ? pendingNav.to : pathname;
 
   const prefetchRouteData = (href: string) => {
+    const safePrefetch = (promise: Promise<unknown>) => {
+      void promise.catch(() => {});
+    };
+
     if (href === "/admin") {
-      queryClient.prefetchQuery(adminStatsQueryOptions());
-      queryClient.prefetchQuery(adminOrdersQueryOptions({ limit: 5 }));
-      queryClient.prefetchQuery(adminProductsQueryOptions({ limit: 3 }));
+      safePrefetch(queryClient.query(adminStatsQueryOptions()));
+      safePrefetch(queryClient.query(adminOrdersQueryOptions({ limit: 5 })));
+      safePrefetch(queryClient.query(adminProductsQueryOptions({ limit: 3 })));
     } else if (href === "/admin/products") {
-      queryClient.prefetchQuery(adminProductsQueryOptions({ page: 1, limit: 8 }));
+      safePrefetch(queryClient.query(adminProductsQueryOptions({ page: 1, limit: 8 })));
     } else if (href === "/admin/orders") {
-      queryClient.prefetchQuery(adminOrdersQueryOptions({ page: 1, fulfillment: "all", limit: 8 }));
+      safePrefetch(
+        queryClient.query(adminOrdersQueryOptions({ page: 1, fulfillment: "all", limit: 8 }))
+      );
     } else if (href === "/admin/cancellations") {
-      queryClient.prefetchQuery(adminCancellationsQueryOptions({ page: 1, filter: "all", limit: 8 }));
+      safePrefetch(
+        queryClient.query(adminCancellationsQueryOptions({ page: 1, filter: "all", limit: 8 }))
+      );
     } else if (href === "/admin/blogs") {
-      queryClient.prefetchQuery(adminBlogsQueryOptions({ page: 1, status: "all", limit: 8 }));
+      safePrefetch(queryClient.query(adminBlogsQueryOptions({ page: 1, status: "all", limit: 8 })));
     } else if (href === "/admin/users") {
-      queryClient.prefetchQuery(
-        adminUsersQueryOptions({ page: 1, role: "all", provider: "all", status: "active", limit: 8 })
+      safePrefetch(
+        queryClient.query(adminUsersQueryOptions({ page: 1, role: "all", status: "active", limit: 8 }))
       );
     }
   };

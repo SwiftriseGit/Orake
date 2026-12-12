@@ -14,18 +14,24 @@ async function AdminDashboardContent() {
   const queryClient = makeQueryClient();
 
   await Promise.all([
-    queryClient.prefetchQuery({
-      queryKey: adminKeys.stats(),
-      queryFn: getAdminStats,
-    }),
-    queryClient.prefetchQuery({
-      queryKey: adminKeys.orders({ limit: 5 }),
-      queryFn: () => getAdminOrders({ limit: 5 }),
-    }),
-    queryClient.prefetchQuery({
-      queryKey: adminKeys.products({ limit: 3 }),
-      queryFn: () => getAdminProducts({ limit: 3 }),
-    }),
+    queryClient
+      .query({
+        queryKey: adminKeys.stats(),
+        queryFn: getAdminStats,
+      })
+      .catch(() => {}),
+    queryClient
+      .query({
+        queryKey: adminKeys.orders({ limit: 5 }),
+        queryFn: () => getAdminOrders({ limit: 5 }),
+      })
+      .catch(() => {}),
+    queryClient
+      .query({
+        queryKey: adminKeys.products({ limit: 3 }),
+        queryFn: () => getAdminProducts({ limit: 3 }),
+      })
+      .catch(() => {}),
   ]);
 
   return (

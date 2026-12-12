@@ -68,7 +68,6 @@ export function normalizeUserFilters(filters: UserFilters = {}) {
   return {
     search: filters.search?.trim() || "",
     role: filters.role || "all",
-    provider: filters.provider || "all",
     status,
     page: Number.isFinite(page) && page > 0 ? page : 1,
     limit: Number.isFinite(limit) && limit > 0 ? limit : 8,
@@ -184,7 +183,6 @@ export const adminUsersQueryOptions = (filters: UserFilters = {}) => {
   const params = new URLSearchParams({
     search: normalized.search,
     role: normalized.role,
-    provider: normalized.provider,
     status: normalized.status,
     page: String(normalized.page),
     limit: String(normalized.limit),
