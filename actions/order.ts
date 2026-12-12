@@ -101,7 +101,7 @@ export async function placeOrder(
     );
     const shippingPrice = itemsPrice > 999 ? 0 : 99;
     const taxPrice = 0;
-    const totalPrice = 1; // TEMP TEST: restore -> itemsPrice + shippingPrice + taxPrice
+    const totalPrice = itemsPrice + shippingPrice + taxPrice;
 
     const amountInPaise = Math.round(totalPrice * 100);
     if (amountInPaise < 100) {

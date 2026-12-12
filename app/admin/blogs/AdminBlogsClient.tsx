@@ -18,6 +18,7 @@ import {
   Italic,
   Quote,
   List,
+  ListOrdered,
   Link2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -241,6 +242,69 @@ export default function AdminBlogsClient({
     requestAnimationFrame(() => {
       el.focus();
       const cursorPos = start + before.length + selected.length;
+      el.setSelectionRange(cursorPos, cursorPos);
+    });
+  };
+
+  const insertListLines = (kind: "bullet" | "ordered") => {
+    const el = contentRef.current;
+    if (!el) {
+      const prefix = kind === "bullet" ? "- " : "1. ";
+      setFormState((prev) => ({
+        ...prev,
+        content: `${prev.content}${prev.content ? "\n" : ""}${prefix}`,
+      }));
+      return;
+    }
+
+    const value = formState.content;
+    const start = el.selectionStart ?? value.length;
+    const end = el.selectionEnd ?? start;
+    const selected = value.slice(start, end);
+
+    if (selected.length > 0) {
+      const prefixPrefix = start > 0 && value[start - 1] !== "\n" ? "\n" : "";
+      const formatted = selected
+        .split("\n")
+        .map((line, idx) => {
+          const clean = line.trim();
+          const marker = kind === "bullet" ? "- " : `${idx + 1}. `;
+          return clean ? `${marker}${clean}` : marker;
+        })
+        .join("\n");
+
+      const nextValue = value.slice(0, start) + prefixPrefix + formatted + value.slice(end);
+      setFormState((prev) => ({ ...prev, content: nextValue }));
+      requestAnimationFrame(() => {
+        el.focus();
+        const cursorPos = start + prefixPrefix.length + formatted.length;
+        el.setSelectionRange(cursorPos, cursorPos);
+      });
+      return;
+    }
+
+    const beforeCursor = value.slice(0, start);
+    const linesBefore = beforeCursor.split("\n");
+    const currentLine = linesBefore[linesBefore.length - 1] ?? "";
+    const isAtBlankLineStart = currentLine.trim() === "";
+    const leadingNewline = isAtBlankLineStart ? "" : "\n";
+
+    let marker = "- ";
+    if (kind === "ordered") {
+      const prevLine = isAtBlankLineStart
+        ? (linesBefore[linesBefore.length - 2] ?? "").trim()
+        : currentLine.trim();
+      const match = /^(\d+)\.\s/.exec(prevLine);
+      const nextNum = match ? Number(match[1]) + 1 : 1;
+      marker = `${nextNum}. `;
+    }
+
+    const insertText = `${leadingNewline}${marker}`;
+    const nextValue = beforeCursor + insertText + value.slice(end);
+    setFormState((prev) => ({ ...prev, content: nextValue }));
+    requestAnimationFrame(() => {
+      el.focus();
+      const cursorPos = start + insertText.length;
       el.setSelectionRange(cursorPos, cursorPos);
     });
   };
@@ -810,13 +874,19 @@ export default function AdminBlogsClient({
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          insertSnippet("\n- **Point:** ", "\n", "Key takeaway")
-                        }
-                        title="Bullet List"
+                        onClick={() => insertListLines("bullet")}
+                        title="Bullet List (-)"
                         className="p-1.5 rounded-lg hover:bg-white text-gray-600"
                       >
                         <List size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => insertListLines("ordered")}
+                        title="Numbered List (1. 2. 3.)"
+                        className="p-1.5 rounded-lg hover:bg-white text-gray-600"
+                      >
+                        <ListOrdered size={14} />
                       </button>
                       <button
                         type="button"
@@ -838,7 +908,7 @@ export default function AdminBlogsClient({
                         setFormState((prev) => ({ ...prev, content: e.target.value }))
                       }
                       placeholder={
-                        "Write an opening lead paragraph...\n\n## Section Heading\nWrite your article paragraphs here.\n\n- **Bullet Highlight:** Detail here\n\n> \"Quote here\"\n> - Dr. Kate"
+                        "Write an opening lead paragraph...\n\n## Section Heading\nWrite your article paragraphs here.\n\n- Bullet item\n1. Numbered step\n\n> \"Quote here\"\n> - Dr. Kate"
                       }
                       className={`${tx.className} w-full bg-transparent px-4 py-3 text-sm text-[#15161b] focus:outline-none leading-relaxed`}
                     />
