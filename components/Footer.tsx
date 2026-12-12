@@ -76,9 +76,10 @@ export default function Footer() {
               <p className={`${titleFont.className} text-lg tracking-widest text-[#15161b] uppercase mb-2`}>Support</p>
               <Link
                 href="/track-order"
-                className={`${textFont.className} text-base font-semibold text-[#f2c56f] underline underline-offset-4 decoration-2 decoration-[#f2c56f] hover:text-white hover:decoration-white hover:translate-x-2 transition-all w-fit`}
+                className={`${textFont.className} inline-flex items-center gap-1.5 text-base font-semibold text-white underline underline-offset-4 decoration-2 decoration-white/80 hover:decoration-white hover:translate-x-2 transition-all w-fit`}
               >
-                Track Order
+                <span>Track Order</span>
+                <MoveUpRight size={16} strokeWidth={2.4} />
               </Link>
               <Link href="/blog" className={`${textFont.className} text-base hover:translate-x-2 transition-transform`}>Blog</Link>
               <Link href="/contact" className={`${textFont.className} text-base hover:translate-x-2 transition-transform`}>Contact</Link>

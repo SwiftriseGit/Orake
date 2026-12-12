@@ -1,11 +1,25 @@
 "use client";
-import { ArrowRight, Tag, Shield, Clock, Loader2, LogIn, Sparkles, X } from "lucide-react";
+import { ArrowRight, Tag, Shield, Clock, Loader2, LogIn, X } from "lucide-react";
 import { titleFont, textFont } from "@/lib/fonts";
 import { MIN_ORDER_QTY } from "@/lib/order-state";
-import { useState, useEffect } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { useState, useEffect, useTransition } from "react";
+import Link, { useLinkStatus } from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuthStore } from "@/store/useAuthStore";
+
+function CheckoutLinkContent() {
+  const { pending } = useLinkStatus();
+  return pending ? (
+    <>
+      <Loader2 size={20} className="animate-spin" /> Processing...
+    </>
+  ) : (
+    <>
+      Checkout <ArrowRight size={20} />
+    </>
+  );
+}
 
 interface OrderSummaryProps {
   subtotal: number;
@@ -23,18 +37,16 @@ export default function OrderSummary({
   itemsQty,
   isLoggedIn = false,
 }: OrderSummaryProps) {
-  const [navigatingPath, setNavigatingPath] = useState<string | null>(null);
   const [showGuestOfferModal, setShowGuestOfferModal] = useState(false);
+  const [isGuestNavigating, startGuestTransition] = useTransition();
   const router = useRouter();
-  const pathname = usePathname();
   const { openAuthModal, setRedirectAfterLogin } = useAuthStore();
-  const isProcessing = navigatingPath === pathname;
 
   useEffect(() => {
-    const handlePageShow = () => setNavigatingPath(null);
-    window.addEventListener("pageshow", handlePageShow);
+    const closeOnPopState = () => setShowGuestOfferModal(false);
+    window.addEventListener("popstate", closeOnPopState);
     return () => {
-      window.removeEventListener("pageshow", handlePageShow);
+      window.removeEventListener("popstate", closeOnPopState);
     };
   }, []);
 
@@ -55,20 +67,17 @@ export default function OrderSummary({
   const hasMemberDiscount = potentialMemberSavings > 0;
   const isValidCheckout = itemsQty >= MIN_ORDER_QTY;
 
-  const proceedToCheckout = () => {
-    if (!isValidCheckout || isProcessing) return;
-    setShowGuestOfferModal(false);
-    setNavigatingPath(pathname);
-    router.push("/checkout");
+  const handleContinueWithoutDiscount = () => {
+    if (!isValidCheckout || isGuestNavigating) return;
+    startGuestTransition(() => {
+      setShowGuestOfferModal(false);
+      router.push("/checkout");
+    });
   };
 
   const handleCheckout = () => {
-    if (!isValidCheckout || isProcessing) return;
-    if (!isLoggedIn) {
-      setShowGuestOfferModal(true);
-      return;
-    }
-    proceedToCheckout();
+    if (!isValidCheckout) return;
+    setShowGuestOfferModal(true);
   };
 
   const handleSignInForDiscount = () => {
@@ -127,17 +136,23 @@ export default function OrderSummary({
             </p>
           </div>
         )}
-        <button
-          onClick={handleCheckout}
-          disabled={isProcessing || !isValidCheckout}
-          className={`${textFont.className} w-full bg-[#c25b5e] hover:bg-[#de3e4f] disabled:opacity-50 disabled:cursor-not-allowed text-white py-4 rounded-xl text-base font-bold uppercase tracking-[0.2em] transition-all duration-300 hover:shadow-[0_8px_25px_rgba(194,91,94,0.35)] active:scale-[0.98] flex items-center justify-center gap-3`}
-        >
-          {isProcessing ? (
-            <><Loader2 size={20} className="animate-spin" /> Processing...</>
-          ) : (
-            <>Checkout <ArrowRight size={20} /></>
-          )}
-        </button>
+        {isLoggedIn && isValidCheckout ? (
+          <Link
+            href="/checkout"
+            className={`${textFont.className} w-full bg-[#c25b5e] hover:bg-[#de3e4f] text-white py-4 rounded-xl text-base font-bold uppercase tracking-[0.2em] transition-all duration-300 hover:shadow-[0_8px_25px_rgba(194,91,94,0.35)] active:scale-[0.98] flex items-center justify-center gap-3`}
+          >
+            <CheckoutLinkContent />
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={handleCheckout}
+            disabled={!isValidCheckout}
+            className={`${textFont.className} w-full bg-[#c25b5e] hover:bg-[#de3e4f] disabled:opacity-50 disabled:cursor-not-allowed text-white py-4 rounded-xl text-base font-bold uppercase tracking-[0.2em] transition-all duration-300 hover:shadow-[0_8px_25px_rgba(194,91,94,0.35)] active:scale-[0.98] flex items-center justify-center gap-3`}
+          >
+            Checkout <ArrowRight size={20} />
+          </button>
+        )}
 
         {/* Trust Badges */}
         <div className="flex items-center justify-center gap-6 mt-6 pt-5 border-t border-white/5">
@@ -183,10 +198,6 @@ export default function OrderSummary({
               >
                 <X size={18} />
               </button>
-
-              <div className="w-16 h-16 bg-[#c25b5e]/10 rounded-full flex items-center justify-center mx-auto mb-4 text-[#c25b5e]">
-                <Sparkles size={28} />
-              </div>
 
               <span className={`${textFont.className} inline-block bg-[#f2c56f]/25 text-[#9a6b0e] px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest mb-3`}>
                 Member Discount Offer
@@ -239,10 +250,12 @@ export default function OrderSummary({
                 </button>
                 <button
                   type="button"
-                  onClick={proceedToCheckout}
-                  className={`${textFont.className} w-full bg-gray-100 hover:bg-gray-200 text-[#15161b] py-3.5 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-widest transition-colors`}
+                  onClick={handleContinueWithoutDiscount}
+                  disabled={isGuestNavigating}
+                  className={`${textFont.className} w-full bg-gray-100 hover:bg-gray-200 disabled:opacity-60 text-[#15161b] py-3.5 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-2`}
                 >
-                  Continue Without Discount
+                  {isGuestNavigating && <Loader2 size={15} className="animate-spin" />}
+                  {isGuestNavigating ? "Opening Checkout..." : "Continue Without Discount"}
                 </button>
               </div>
             </motion.div>
