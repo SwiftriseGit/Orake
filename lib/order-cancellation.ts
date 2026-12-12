@@ -8,8 +8,8 @@ import {
   CANCELLATION_WINDOW_MS,
   canRequestOrderCancellation,
   getOrderFulfillmentStage,
-  hasTrackingLink,
   isOrderCancelled,
+  isOrderDispatched,
   isWithinCancellationWindow,
 } from "@/lib/order-state";
 
@@ -82,7 +82,7 @@ export function getCancellationIneligibleReason(order: any): string | null {
   if (!order) return "Order not found.";
   if (!order.isPaid) return "Only paid orders can be cancelled.";
   if (isOrderCancelled(order)) return "This order is already cancelled.";
-  if (hasTrackingLink(order)) {
+  if (isOrderDispatched(order)) {
     return "This order has already been dispatched and cannot be cancelled.";
   }
 
@@ -132,6 +132,9 @@ export async function submitCancellationRequest(orderId: string, rawReason?: str
             { trackingLink: null },
             { trackingLink: "" },
           ],
+        },
+        {
+          $or: [{ dispatchedAt: { $exists: false } }, { dispatchedAt: null }],
         },
         {
           $or: [

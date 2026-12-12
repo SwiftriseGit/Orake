@@ -4,9 +4,16 @@ import { cloudinary } from "@/lib/cloudinary";
 import { requireAdmin } from "@/lib/session";
 import { v4 as uuid } from "uuid";
 
-export async function uploadImageAction(formData: FormData): Promise<{ success: boolean; url?: string; publicId?: string; error?: string }> {
+export type UploadFolder = "orake_products" | "orake_blogs";
+
+export async function uploadImageAction(
+  formData: FormData,
+  folder: UploadFolder = "orake_products"
+): Promise<{ success: boolean; url?: string; publicId?: string; error?: string }> {
   try {
     await requireAdmin();
+    const targetFolder: UploadFolder =
+      folder === "orake_blogs" ? "orake_blogs" : "orake_products";
     const file = formData.get("file") as File;
     if (!file) {
       return { success: false, error: "No file provided" };
@@ -28,7 +35,7 @@ export async function uploadImageAction(formData: FormData): Promise<{ success: 
     return new Promise((resolve) => {
       cloudinary.uploader.upload_stream(
         {
-          folder: "orake_products",
+          folder: targetFolder,
           resource_type: "auto",
           public_id: uuid(),
           transformation: [

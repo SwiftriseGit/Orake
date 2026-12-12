@@ -17,11 +17,12 @@ import { toast } from "sonner";
 import { adminTitleFont as tf, adminTextFont as tx } from "@/lib/fonts";
 import {
   approveAndRefundCancellation,
+  markManualRefundSettled,
   rejectCancellationRequest,
 } from "@/actions/admin-orders";
 import type { AdminOrder } from "@/lib/data/admin-orders";
 import {
-  hasTrackingLink,
+  isOrderDispatched,
   normalizeCancellationFilterValue,
   type CancellationFilters,
   type CancellationTabFilter,
@@ -90,6 +91,8 @@ export default function AdminCancellationsClient({
   const [viewOrder, setViewOrder] = useState<AdminOrder | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
   const [showRejectBox, setShowRejectBox] = useState(false);
+  const [showManualRefundBox, setShowManualRefundBox] = useState(false);
+  const [manualRefundRef, setManualRefundRef] = useState("");
 
   const { data, isPending, isFetching } = useQuery({
     ...adminCancellationsQueryOptions(filters),
@@ -130,6 +133,23 @@ export default function AdminCancellationsClient({
     onSuccess: (res, orderId) => {
       if (!res?.success) {
         toast.error(res?.error || "Failed to initiate Razorpay refund");
+        if (res?.refundStatus === "FAILED") {
+          setViewOrder((prev) =>
+            prev && prev._id === orderId
+              ? {
+                  ...prev,
+                  cancellationStatus: "APPROVED",
+                  refundStatus: "FAILED",
+                  isCancelled: true,
+                  refundResult: {
+                    ...prev.refundResult,
+                    status: "failed",
+                    failedReason: res.error,
+                  },
+                }
+              : prev
+          );
+        }
         queryClient.invalidateQueries({ queryKey: adminKeys.all });
         return;
       }
@@ -139,14 +159,20 @@ export default function AdminCancellationsClient({
           ? {
               ...prev,
               cancellationStatus: "APPROVED",
-              refundStatus: "PENDING",
+              refundStatus: res.refundStatus,
               isCancelled: true,
               refundResult: {
+                ...prev.refundResult,
                 id: res.refundId,
-                status: "pending",
+                status: res.refundStatus === "PROCESSED" ? "processed" : "pending",
                 amount: prev.totalPrice,
                 speed: "normal",
-                initiatedAt: new Date().toISOString(),
+                arn: res.arn || prev.refundResult?.arn,
+                initiatedAt: prev.refundResult?.initiatedAt || new Date().toISOString(),
+                processedAt:
+                  res.refundStatus === "PROCESSED"
+                    ? new Date().toISOString()
+                    : prev.refundResult?.processedAt,
               },
             }
           : prev
@@ -185,6 +211,42 @@ export default function AdminCancellationsClient({
     },
   });
 
+  const manualRefundMutation = useMutation({
+    mutationFn: ({ orderId, reference }: { orderId: string; reference: string }) =>
+      markManualRefundSettled(orderId, reference),
+    onSuccess: (res, { orderId }) => {
+      if (!res?.success) {
+        toast.error(res?.error || "Failed to mark refund settled");
+        return;
+      }
+      toast.success(res.message || "Refund marked as settled");
+      setViewOrder((prev) =>
+        prev && prev._id === orderId
+          ? {
+              ...prev,
+              cancellationStatus: "APPROVED",
+              refundStatus: "PROCESSED",
+              isCancelled: true,
+              refundResult: {
+                ...prev.refundResult,
+                id: res.refundId,
+                status: "processed",
+                amount: prev.totalPrice,
+                arn: res.arn || prev.refundResult?.arn,
+                processedAt: new Date().toISOString(),
+              },
+            }
+          : prev
+      );
+      setShowManualRefundBox(false);
+      setManualRefundRef("");
+      queryClient.invalidateQueries({ queryKey: adminKeys.all });
+    },
+    onError: () => {
+      toast.error("Failed to mark refund settled");
+    },
+  });
+
   if (isPending && !data) {
     return <AdminTableSkeleton filtersCount={5} />;
   }
@@ -193,12 +255,15 @@ export default function AdminCancellationsClient({
   const total = data?.total ?? 0;
   const totalPages = data?.totalPages ?? 1;
   const currentPage = data?.page ?? filters.page;
-  const isMutating = approveMutation.isPending || rejectMutation.isPending;
+  const isMutating =
+    approveMutation.isPending || rejectMutation.isPending || manualRefundMutation.isPending;
 
   const handleOpen = (order: AdminOrder) => {
     setViewOrder(order);
     setShowRejectBox(false);
     setRejectionReason("");
+    setShowManualRefundBox(false);
+    setManualRefundRef("");
   };
 
   return (
@@ -410,8 +475,12 @@ export default function AdminCancellationsClient({
                       {viewOrder.paymentResult.paymentId}
                     </p>
                   )}
-                  <p className={`${tx.className} text-xs font-semibold mt-1 ${hasTrackingLink(viewOrder) ? "text-amber-700" : "text-emerald-700"}`}>
-                    {hasTrackingLink(viewOrder) ? "Dispatched (Tracking Set)" : "Not Dispatched Yet"}
+                  <p className={`${tx.className} text-xs font-semibold mt-1 ${isOrderDispatched(viewOrder) ? "text-amber-700" : "text-emerald-700"}`}>
+                    {isOrderDispatched(viewOrder)
+                      ? viewOrder.trackingLink
+                        ? "Dispatched (Tracking Set)"
+                        : "Dispatched (No Tracking Link Yet)"
+                      : "Not Dispatched Yet"}
                   </p>
                 </div>
               </div>
@@ -432,7 +501,7 @@ export default function AdminCancellationsClient({
               )}
 
               {/* Dispatched Warning */}
-              {hasTrackingLink(viewOrder) && viewOrder.cancellationStatus === "PENDING" && (
+              {isOrderDispatched(viewOrder) && viewOrder.cancellationStatus === "PENDING" && (
                 <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3">
                   <Truck size={18} className="text-red-500 shrink-0 mt-0.5" />
                   <div>
@@ -440,7 +509,7 @@ export default function AdminCancellationsClient({
                       Order Already Dispatched
                     </p>
                     <p className={`${tx.className} text-xs text-red-600 mt-0.5`}>
-                      Tracking link is already set. Reject this cancellation request or resolve shipment recall first.
+                      This order is marked dispatched. Reject this cancellation request or resolve shipment recall first.
                     </p>
                   </div>
                 </div>
@@ -507,37 +576,7 @@ export default function AdminCancellationsClient({
               {(viewOrder.cancellationStatus === "PENDING" ||
                 viewOrder.refundStatus === "FAILED") && (
                 <div className="space-y-3 pt-2 border-t border-gray-100">
-                  {!showRejectBox ? (
-                    <div className="flex flex-col sm:flex-row gap-3">
-                      {!hasTrackingLink(viewOrder) && (
-                        <button
-                          type="button"
-                          disabled={isMutating}
-                          onClick={() => approveMutation.mutate(viewOrder._id)}
-                          className={`${tx.className} flex-1 flex items-center justify-center gap-2 bg-[#15161b] hover:bg-emerald-600 text-white py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-widest transition-colors disabled:opacity-50`}
-                        >
-                          {approveMutation.isPending ? (
-                            <Loader2 size={14} className="animate-spin" />
-                          ) : (
-                            <RotateCcw size={14} />
-                          )}
-                          {viewOrder.refundStatus === "FAILED"
-                            ? "Retry Razorpay Refund"
-                            : `Approve & Refund ₹${viewOrder.totalPrice}`}
-                        </button>
-                      )}
-                      {viewOrder.cancellationStatus === "PENDING" && (
-                        <button
-                          type="button"
-                          disabled={isMutating}
-                          onClick={() => setShowRejectBox(true)}
-                          className={`${tx.className} flex-1 flex items-center justify-center gap-2 border-2 border-red-200 bg-red-50 text-red-600 hover:bg-red-100 py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-widest transition-colors disabled:opacity-50`}
-                        >
-                          <XCircle size={14} /> Reject Request
-                        </button>
-                      )}
-                    </div>
-                  ) : (
+                  {showRejectBox ? (
                     <div className="bg-red-50 border border-red-200 rounded-xl p-4 space-y-3">
                       <label className={`${tx.className} block text-[10px] font-bold uppercase tracking-widest text-red-700`}>
                         Rejection Reason (sent to customer) *
@@ -575,6 +614,85 @@ export default function AdminCancellationsClient({
                           Back
                         </button>
                       </div>
+                    </div>
+                  ) : showManualRefundBox ? (
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-3">
+                      <label className={`${tx.className} block text-[10px] font-bold uppercase tracking-widest text-emerald-800`}>
+                        Manual Refund Reference / UTR (optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={manualRefundRef}
+                        onChange={(e) => setManualRefundRef(e.target.value)}
+                        placeholder="e.g. UTR / Razorpay Dashboard Refund ID"
+                        className={`${tx.className} w-full bg-white border border-emerald-200 rounded-xl px-3 py-2.5 text-xs text-[#15161b] focus:outline-none focus:border-emerald-500`}
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          disabled={manualRefundMutation.isPending}
+                          onClick={() =>
+                            manualRefundMutation.mutate({
+                              orderId: viewOrder._id,
+                              reference: manualRefundRef,
+                            })
+                          }
+                          className={`${tx.className} flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest disabled:opacity-50 flex items-center justify-center gap-1.5`}
+                        >
+                          {manualRefundMutation.isPending && <Loader2 size={13} className="animate-spin" />}
+                          Confirm Manual Refund
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowManualRefundBox(false);
+                            setManualRefundRef("");
+                          }}
+                          className={`${tx.className} px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs font-bold uppercase tracking-wider text-gray-600`}
+                        >
+                          Back
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      {!isOrderDispatched(viewOrder) && (
+                        <button
+                          type="button"
+                          disabled={isMutating}
+                          onClick={() => approveMutation.mutate(viewOrder._id)}
+                          className={`${tx.className} flex-1 flex items-center justify-center gap-2 bg-[#15161b] hover:bg-emerald-600 text-white py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-widest transition-colors disabled:opacity-50`}
+                        >
+                          {approveMutation.isPending ? (
+                            <Loader2 size={14} className="animate-spin" />
+                          ) : (
+                            <RotateCcw size={14} />
+                          )}
+                          {viewOrder.refundStatus === "FAILED"
+                            ? "Retry Razorpay Refund"
+                            : `Approve & Refund ₹${viewOrder.totalPrice}`}
+                        </button>
+                      )}
+                      {viewOrder.refundStatus === "FAILED" && (
+                        <button
+                          type="button"
+                          disabled={isMutating}
+                          onClick={() => setShowManualRefundBox(true)}
+                          className={`${tx.className} flex-1 flex items-center justify-center gap-2 border-2 border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-widest transition-colors disabled:opacity-50`}
+                        >
+                          <CheckCircle2 size={14} /> Mark Settled Manually
+                        </button>
+                      )}
+                      {viewOrder.cancellationStatus === "PENDING" && (
+                        <button
+                          type="button"
+                          disabled={isMutating}
+                          onClick={() => setShowRejectBox(true)}
+                          className={`${tx.className} flex-1 flex items-center justify-center gap-2 border-2 border-red-200 bg-red-50 text-red-600 hover:bg-red-100 py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-widest transition-colors disabled:opacity-50`}
+                        >
+                          <XCircle size={14} /> Reject Request
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>

@@ -5,7 +5,11 @@ import { Search, Eye, Package, Truck, Clock, X, ExternalLink, XCircle } from "lu
 import { toast } from "sonner";
 import Link from "next/link";
 import { adminTitleFont as tf, adminTextFont as tx } from "@/lib/fonts";
-import { approveAndRefundCancellation, updateOrderTrackingLink } from "@/actions/admin-orders";
+import {
+  approveAndRefundCancellation,
+  markOrderDispatched,
+  updateOrderTrackingLink,
+} from "@/actions/admin-orders";
 import type { AdminOrder, OrderFilters } from "@/lib/data/admin-orders";
 import {
   getOrderFulfillmentStage,
@@ -153,6 +157,19 @@ export default function AdminOrdersClient({
     onSuccess: (res, id) => {
       if (!res?.success) {
         toast.error(res?.error || "Failed to initiate Razorpay refund");
+        if (res?.refundStatus === "FAILED") {
+          setViewOrder((p) =>
+            p && p._id === id
+              ? {
+                  ...p,
+                  isCancelled: true,
+                  cancellationStatus: "APPROVED",
+                  refundStatus: "FAILED",
+                }
+              : p
+          );
+        }
+        queryClient.invalidateQueries({ queryKey: adminKeys.all });
         return;
       }
       setViewOrder((p) =>
@@ -161,7 +178,7 @@ export default function AdminOrdersClient({
               ...p,
               isCancelled: true,
               cancellationStatus: "APPROVED",
-              refundStatus: "PENDING",
+              refundStatus: res.refundStatus,
             }
           : p
       );
@@ -174,6 +191,24 @@ export default function AdminOrdersClient({
     },
   });
 
+  const dispatchMutation = useMutation({
+    mutationFn: (id: string) => markOrderDispatched(id),
+    onSuccess: (res, id) => {
+      if (!res?.success) {
+        toast.error(res?.error || "Failed to mark order dispatched");
+        return;
+      }
+      setViewOrder((p) =>
+        p && p._id === id ? { ...p, dispatchedAt: res.dispatchedAt } : p
+      );
+      toast.success("Order marked as dispatched");
+      queryClient.invalidateQueries({ queryKey: adminKeys.all });
+    },
+    onError: () => {
+      toast.error("Failed to mark order dispatched");
+    },
+  });
+
   if (isPending && !data) {
     return <AdminTableSkeleton filtersCount={4} />;
   }
@@ -182,7 +217,8 @@ export default function AdminOrdersClient({
   const total = data?.total ?? 0;
   const totalPages = data?.totalPages ?? 1;
   const currentPage = data?.page ?? filters.page;
-  const isMutating = trackingMutation.isPending || cancelMutation.isPending;
+  const isMutating =
+    trackingMutation.isPending || cancelMutation.isPending || dispatchMutation.isPending;
 
   const handleOpenOrder = (order: AdminOrder) => {
     setViewOrder(order);
@@ -456,10 +492,24 @@ export default function AdminOrdersClient({
                     <p className={`${tx.className} text-[11px] text-emerald-700 flex items-center gap-1 truncate`}>
                       ✓ Dispatched &amp; customer notified: <span className="font-mono text-gray-600 truncate">{viewOrder.trackingLink}</span>
                     </p>
-                  ) : (
-                    <p className={`${tx.className} text-[11px] text-gray-400`}>
-                      Paste the courier link when dispatched. Saving automatically marks this order Dispatched and emails the customer.
+                  ) : viewOrder.dispatchedAt ? (
+                    <p className={`${tx.className} text-[11px] text-emerald-700`}>
+                      ✓ Marked as dispatched on {new Date(viewOrder.dispatchedAt).toLocaleDateString("en-IN")} — paste courier tracking URL above when available.
                     </p>
+                  ) : (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                      <p className={`${tx.className} text-[11px] text-gray-400`}>
+                        Paste the courier link when dispatched, or mark dispatched now if shipped without a link yet.
+                      </p>
+                      <button
+                        type="button"
+                        disabled={dispatchMutation.isPending}
+                        onClick={() => dispatchMutation.mutate(viewOrder._id)}
+                        className={`${tx.className} text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors disabled:opacity-50 shrink-0 w-fit`}
+                      >
+                        {dispatchMutation.isPending ? "Marking…" : "Mark Dispatched"}
+                      </button>
+                    </div>
                   )}
                 </div>
               )}

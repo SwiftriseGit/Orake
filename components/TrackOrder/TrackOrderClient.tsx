@@ -526,7 +526,7 @@ export default function TrackOrderClient() {
                     {activeOrder.stage === "dispatched"
                       ? activeOrder.dispatchedAt
                         ? `Dispatched on ${formatDate(activeOrder.dispatchedAt)}`
-                        : "Live courier tracking ready"
+                        : "Dispatched"
                       : "Delivery expected within 7 days"}
                   </p>
                 </div>
@@ -538,19 +538,25 @@ export default function TrackOrderClient() {
           {activeOrder.stage !== "cancelled" && (
             <div className="bg-gray-50 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-gray-100">
               <div className="flex items-start gap-3">
-                {activeOrder.trackingLink ? (
+                {activeOrder.stage === "dispatched" ? (
                   <Truck size={20} className="text-[#c25b5e] shrink-0 mt-0.5" />
                 ) : (
                   <Clock size={20} className="text-gray-400 shrink-0 mt-0.5" />
                 )}
                 <div>
                   <p className={`${textFont.className} text-xs font-bold uppercase tracking-wider text-[#15161b]`}>
-                    {activeOrder.trackingLink ? "Live Courier Tracking Ready" : "Awaiting Dispatch Link"}
+                    {activeOrder.trackingLink
+                      ? "Live Courier Tracking Ready"
+                      : activeOrder.stage === "dispatched"
+                        ? "Dispatched · Tracking Link Updating Soon"
+                        : "Awaiting Dispatch Link"}
                   </p>
                   <p className={`${textFont.className} text-xs text-gray-500 mt-0.5`}>
                     {activeOrder.trackingLink
                       ? "Follow real-time transit and delivery updates directly on the courier page."
-                      : "Tracking link will update soon. Orders can be requested for cancellation within 12 hours before dispatch."}
+                      : activeOrder.stage === "dispatched"
+                        ? "Your order has been handed over for delivery and courier tracking details will appear here soon."
+                        : "Tracking link will update soon. Orders can be requested for cancellation within 12 hours before dispatch."}
                   </p>
                 </div>
               </div>

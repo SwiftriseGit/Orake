@@ -315,7 +315,9 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
                             <div className="mt-2.5 bg-emerald-50 rounded-xl p-3 flex items-center gap-2.5">
                               <Truck size={14} className="text-emerald-600 shrink-0" />
                               <p className={`${textFont.className} text-xs text-emerald-700`}>
-                                Dispatched{order.dispatchedAt ? ` on ${formatDate(order.dispatchedAt)}` : ""} — track live delivery via your courier link below.
+                                {order.trackingLink
+                                  ? `Dispatched${order.dispatchedAt ? ` on ${formatDate(order.dispatchedAt)}` : ""} — track live delivery via your courier link below.`
+                                  : `Dispatched${order.dispatchedAt ? ` on ${formatDate(order.dispatchedAt)}` : ""} — courier tracking link will update shortly.`}
                               </p>
                             </div>
                           )}
@@ -374,15 +376,25 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
 
                       {/* Actions */}
                       <div className="flex flex-col sm:flex-row gap-2.5 pt-5 mt-3 border-t border-gray-100">
-                        {stage === "dispatched" && order.trackingLink && (
-                          <a
-                            href={order.trackingLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={`${textFont.className} flex-1 flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-widest text-white bg-[#15161b] hover:bg-[#c25b5e] py-2.5 px-4 rounded-xl transition-all shadow-sm`}
-                          >
-                            <Truck size={13} /> Track Order ↗
-                          </a>
+                        {stage === "dispatched" && (
+                          order.trackingLink ? (
+                            <a
+                              href={order.trackingLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={`${textFont.className} flex-1 flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-widest text-white bg-[#15161b] hover:bg-[#c25b5e] py-2.5 px-4 rounded-xl transition-all shadow-sm`}
+                            >
+                              <Truck size={13} /> Track Order ↗
+                            </a>
+                          ) : (
+                            <button
+                              disabled
+                              title="Order dispatched — courier tracking link will be updated shortly"
+                              className={`${textFont.className} flex-1 flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 py-2.5 px-4 rounded-xl cursor-not-allowed`}
+                            >
+                              <Truck size={13} /> Dispatched · Link updating soon
+                            </button>
+                          )
                         )}
                         {stage === "preparing" && (
                           <button

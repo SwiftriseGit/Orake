@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ShoppingBag, Users, DollarSign, Package, ArrowUpRight, Eye, Loader2, RotateCcw } from "lucide-react";
+import { ShoppingBag, Users, DollarSign, Package, ArrowUpRight, Eye, Loader2, RotateCcw, FileText } from "lucide-react";
 import { adminTitleFont as tf, adminTextFont as tx } from "@/lib/fonts";
 import { getOrderFulfillmentStage } from "@/lib/order-state";
 import {
@@ -69,6 +69,9 @@ export default function AdminDashboardClient() {
               <RotateCcw size={14} /> {stats.pendingCancellations} Cancel Request{stats.pendingCancellations > 1 ? "s" : ""}
             </Link>
           )}
+          <Link href="/admin/blogs" className={`${tx.className} border border-gray-200 bg-white hover:border-[#c25b5e] text-[#15161b] hover:text-[#c25b5e] px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-colors flex items-center gap-2`}>
+            <FileText size={14} /> Manage Blogs
+          </Link>
           <Link href="/admin/products" className={`${tx.className} bg-[#15161b] hover:bg-[#c25b5e] text-white px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-colors flex items-center gap-2`}>
             <Package size={14} /> Add Product
           </Link>

@@ -64,6 +64,7 @@ export function normalizeCancellationFilterValue(value?: string | null): Cancell
 
 export interface OrderFulfillmentFields {
   trackingLink?: string | null;
+  dispatchedAt?: string | Date | null;
   isCancelled?: boolean;
   status?: string | null;
   cancellationStatus?: CancellationStatus | string | null;
@@ -86,11 +87,15 @@ export function hasTrackingLink(order?: OrderFulfillmentFields | null): boolean 
   return Boolean(order?.trackingLink && order.trackingLink.trim().length > 0);
 }
 
+export function isOrderDispatched(order?: OrderFulfillmentFields | null): boolean {
+  return Boolean(hasTrackingLink(order) || order?.dispatchedAt);
+}
+
 export function getOrderFulfillmentStage(
   order?: OrderFulfillmentFields | null
 ): DerivedOrderStage {
   if (isOrderCancelled(order)) return "cancelled";
-  if (hasTrackingLink(order)) return "dispatched";
+  if (isOrderDispatched(order)) return "dispatched";
   return "preparing";
 }
 
@@ -138,7 +143,7 @@ export function canRequestOrderCancellation(
 ): boolean {
   if (!order || !order.isPaid) return false;
   if (isOrderCancelled(order)) return false;
-  if (hasTrackingLink(order)) return false;
+  if (isOrderDispatched(order)) return false;
 
   const cancelStatus = order.cancellationStatus || "NONE";
   if (cancelStatus !== "NONE") return false;

@@ -139,7 +139,10 @@ export async function getAdminOrders(
     baseMatch.isCancelled = { $ne: true };
     baseMatch.status = { $ne: "Cancelled" };
     baseMatch.cancellationStatus = { $ne: "APPROVED" };
-    baseMatch.trackingLink = { $exists: true, $nin: ["", null] };
+    baseMatch.$or = [
+      { trackingLink: { $exists: true, $nin: ["", null] } },
+      { dispatchedAt: { $ne: null } },
+    ];
   } else if (fulfillment === "needs_tracking") {
     baseMatch.isCancelled = { $ne: true };
     baseMatch.status = { $ne: "Cancelled" };
