@@ -45,13 +45,21 @@ export function formatBlogDateLabel(value?: string | Date | null): string {
     .toUpperCase();
 }
 
+const DEFAULT_BLOG_IMAGE_URL =
+  "/api/r2/orake/blogs/532944a2-a22b-498b-a2e4-64ad854a1271.png";
+
 export function getBlogImageUrl(
   image?: { publicId?: string; url?: string } | string | null
 ): string {
-  if (typeof image === "string") return image || "/blog-hydration.png";
-  return image?.url || "/blog-hydration.png";
+  if (typeof image === "string") return image || DEFAULT_BLOG_IMAGE_URL;
+  return image?.url || DEFAULT_BLOG_IMAGE_URL;
 }
 
 export function isBlogImageOptimizedByNext(url: string): boolean {
-  return url.startsWith("/") || url.startsWith("https://res.cloudinary.com/");
+  if (url.startsWith("/api/r2/")) return false;
+  return (
+    url.startsWith("/") ||
+    url.includes(".r2.cloudflarestorage.com/") ||
+    url.includes(".r2.dev/")
+  );
 }

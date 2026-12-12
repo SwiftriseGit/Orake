@@ -29,7 +29,11 @@ import {
   toggleBlogPublished,
   updateBlogPost,
 } from "@/actions/admin-blogs";
-import { uploadImageAction } from "@/actions/upload";
+import {
+  abandonTempUpload,
+  uploadTempImageToR2,
+  validateClientImageFile,
+} from "@/lib/client-r2-upload";
 import type { AdminBlog, BlogFilters, BlogStatusFilter } from "@/lib/data/admin-blogs";
 import {
   adminBlogsQueryOptions,
@@ -86,6 +90,31 @@ function createEmptyFormState(): BlogFormState {
   };
 }
 
+interface CoverSlotState {
+  previewUrl: string;
+  key?: string;
+  uploadId?: string;
+  isTemporary: boolean;
+  status: "idle" | "uploading" | "uploaded" | "error";
+  error?: string;
+  isLocalPreview: boolean;
+}
+
+function createEmptyCoverSlot(): CoverSlotState {
+  return {
+    previewUrl: "",
+    isTemporary: false,
+    status: "idle",
+    isLocalPreview: false,
+  };
+}
+
+function revokeSlotBlobUrl(slot: CoverSlotState) {
+  if (slot.isLocalPreview && slot.previewUrl.startsWith("blob:")) {
+    URL.revokeObjectURL(slot.previewUrl);
+  }
+}
+
 function syncUrl(filters: ReturnType<typeof normalizeBlogFilters>) {
   const url = new URL(window.location.href);
   if (filters.search) url.searchParams.set("search", filters.search);
@@ -121,12 +150,14 @@ export default function AdminBlogsClient({
   const [formState, setFormState] = useState<BlogFormState>(createEmptyFormState);
   const [slugTouched, setSlugTouched] = useState(false);
   const [editorTab, setEditorTab] = useState<"write" | "preview">("write");
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
+  const [coverSlot, setCoverSlot] = useState<CoverSlotState>(createEmptyCoverSlot);
   const [deleteTarget, setDeleteTarget] = useState<AdminBlog | null>(null);
 
   const contentRef = useRef<HTMLTextAreaElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const coverTokenRef = useRef(0);
+  const coverSlotRef = useRef<CoverSlotState>(coverSlot);
+  const isModalOpenRef = useRef(isModalOpen);
 
   const { data, isPending, isFetching } = useQuery({
     ...adminBlogsQueryOptions(filters),
@@ -161,24 +192,60 @@ export default function AdminBlogsClient({
   }, [filters]);
 
   useEffect(() => {
+    coverSlotRef.current = coverSlot;
+  }, [coverSlot]);
+
+  useEffect(() => {
+    isModalOpenRef.current = isModalOpen;
+  }, [isModalOpen]);
+
+  useEffect(() => {
     return () => {
-      if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
+      coverTokenRef.current += 1;
+      const latestSlot = coverSlotRef.current;
+      revokeSlotBlobUrl(latestSlot);
+      if (latestSlot.isTemporary && latestSlot.uploadId) {
+        void abandonTempUpload(latestSlot.uploadId);
+      }
     };
-  }, [localPreviewUrl]);
+  }, []);
+
+  const cleanupCurrentTempSlot = (slot: CoverSlotState) => {
+    revokeSlotBlobUrl(slot);
+    if (slot.isTemporary && slot.uploadId) {
+      void abandonTempUpload(slot.uploadId);
+    }
+  };
 
   const openCreateModal = () => {
-    if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
+    coverTokenRef.current += 1;
+    cleanupCurrentTempSlot(coverSlotRef.current);
+    const emptySlot = createEmptyCoverSlot();
+    coverSlotRef.current = emptySlot;
+    isModalOpenRef.current = true;
     setEditBlog(null);
     setFormState(createEmptyFormState());
     setSlugTouched(false);
     setEditorTab("write");
-    setSelectedFile(null);
-    setLocalPreviewUrl(null);
+    setCoverSlot(emptySlot);
+    if (fileInputRef.current) fileInputRef.current.value = "";
     setIsModalOpen(true);
   };
 
   const openEditModal = (blog: AdminBlog) => {
-    if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
+    coverTokenRef.current += 1;
+    cleanupCurrentTempSlot(coverSlotRef.current);
+    const existingUrl = getBlogImageUrl(blog.image);
+    const existingKey = typeof blog.image === "object" ? blog.image?.publicId : undefined;
+    const initialSlot: CoverSlotState = {
+      previewUrl: existingUrl,
+      key: existingKey,
+      isTemporary: false,
+      status: existingUrl ? "uploaded" : "idle",
+      isLocalPreview: false,
+    };
+    coverSlotRef.current = initialSlot;
+    isModalOpenRef.current = true;
     setEditBlog(blog);
     setFormState({
       title: blog.title,
@@ -188,34 +255,135 @@ export default function AdminBlogsClient({
       publishedDate: toDateInputValue(blog.publishedDate),
       excerpt: blog.excerpt,
       content: blog.content,
-      imageUrl: getBlogImageUrl(blog.image),
-      imagePublicId: typeof blog.image === "object" ? blog.image?.publicId : undefined,
+      imageUrl: existingUrl,
+      imagePublicId: existingKey,
       isPublished: blog.isPublished,
     });
     setSlugTouched(true);
     setEditorTab("write");
-    setSelectedFile(null);
-    setLocalPreviewUrl(null);
+    setCoverSlot(initialSlot);
+    if (fileInputRef.current) fileInputRef.current.value = "";
     setIsModalOpen(true);
   };
 
   const closeModal = () => {
-    if (isUploading) return;
+    if (saveMutation.isPending) return;
+    coverTokenRef.current += 1;
+    isModalOpenRef.current = false;
+    cleanupCurrentTempSlot(coverSlotRef.current);
+    const emptySlot = createEmptyCoverSlot();
+    coverSlotRef.current = emptySlot;
     setIsModalOpen(false);
     setEditBlog(null);
-    setSelectedFile(null);
-    if (localPreviewUrl) {
-      URL.revokeObjectURL(localPreviewUrl);
-      setLocalPreviewUrl(null);
+    setCoverSlot(emptySlot);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    const validationError = validateClientImageFile(file);
+    if (validationError) {
+      toast.error(validationError);
+      return;
+    }
+
+    coverTokenRef.current += 1;
+    const token = coverTokenRef.current;
+
+    // Immediately clean up any previously uploaded unsaved temp asset on replace
+    cleanupCurrentTempSlot(coverSlotRef.current);
+
+    const objectUrl = URL.createObjectURL(file);
+    const uploadingSlot: CoverSlotState = {
+      previewUrl: objectUrl,
+      isTemporary: true,
+      status: "uploading",
+      isLocalPreview: true,
+    };
+    coverSlotRef.current = uploadingSlot;
+    setCoverSlot(uploadingSlot);
+
+    try {
+      const uploaded = await uploadTempImageToR2(file, "blogs");
+      if (coverTokenRef.current !== token || !isModalOpenRef.current) {
+        URL.revokeObjectURL(objectUrl);
+        void abandonTempUpload(uploaded.uploadId);
+        return;
+      }
+
+      URL.revokeObjectURL(objectUrl);
+      const uploadedSlot: CoverSlotState = {
+        previewUrl: uploaded.url,
+        key: uploaded.key,
+        uploadId: uploaded.uploadId,
+        isTemporary: true,
+        status: "uploaded",
+        isLocalPreview: false,
+      };
+      coverSlotRef.current = uploadedSlot;
+      setCoverSlot(uploadedSlot);
+      setFormState((prev) => ({
+        ...prev,
+        imageUrl: uploaded.url,
+        imagePublicId: uploaded.key,
+      }));
+    } catch (error) {
+      if (coverTokenRef.current !== token || !isModalOpenRef.current) {
+        URL.revokeObjectURL(objectUrl);
+        return;
+      }
+      const message = error instanceof Error ? error.message : "Cover image upload failed";
+      const failedSlot: CoverSlotState = {
+        previewUrl: objectUrl,
+        isTemporary: false,
+        status: "error",
+        error: message,
+        isLocalPreview: true,
+      };
+      coverSlotRef.current = failedSlot;
+      setCoverSlot(failedSlot);
+      setFormState((prev) => ({
+        ...prev,
+        imageUrl: "",
+        imagePublicId: undefined,
+      }));
+      toast.error(message);
     }
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
-    setSelectedFile(file);
-    setLocalPreviewUrl(URL.createObjectURL(file));
+  const handleRemoveCover = () => {
+    coverTokenRef.current += 1;
+    cleanupCurrentTempSlot(coverSlotRef.current);
+    const emptySlot = createEmptyCoverSlot();
+    coverSlotRef.current = emptySlot;
+    setCoverSlot(emptySlot);
+    setFormState((prev) => ({
+      ...prev,
+      imageUrl: "",
+      imagePublicId: undefined,
+    }));
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleManualImageUrlChange = (rawUrl: string) => {
+    coverTokenRef.current += 1;
+    cleanupCurrentTempSlot(coverSlotRef.current);
+    const nextSlot: CoverSlotState = {
+      previewUrl: rawUrl,
+      isTemporary: false,
+      status: rawUrl.trim() ? "uploaded" : "idle",
+      isLocalPreview: false,
+    };
+    coverSlotRef.current = nextSlot;
+    setCoverSlot(nextSlot);
+    setFormState((prev) => ({
+      ...prev,
+      imageUrl: rawUrl,
+      imagePublicId: undefined,
+    }));
   };
 
   const insertSnippet = (before: string, after: string = "", fallback: string = "") => {
@@ -311,22 +479,23 @@ export default function AdminBlogsClient({
 
   const saveMutation = useMutation({
     mutationFn: async (state: BlogFormState) => {
-      let resolvedImageUrl = state.imageUrl.trim();
-      let resolvedPublicId = state.imagePublicId;
-
-      if (selectedFile) {
-        const fd = new FormData();
-        fd.append("file", selectedFile);
-        const uploadRes = await uploadImageAction(fd, "orake_blogs");
-        if (!uploadRes.success || !uploadRes.url) {
-          throw new Error(uploadRes.error || "Cover image upload failed");
-        }
-        resolvedImageUrl = uploadRes.url;
-        resolvedPublicId = uploadRes.publicId;
+      const currentSlot = coverSlotRef.current;
+      if (currentSlot.status === "uploading") {
+        throw new Error("Please wait for the cover image upload to finish.");
       }
 
-      if (!resolvedImageUrl) {
-        throw new Error("Please upload a cover image or paste a valid image URL.");
+      const activeUploadId =
+        currentSlot.isTemporary && currentSlot.status === "uploaded" && currentSlot.uploadId
+          ? currentSlot.uploadId
+          : undefined;
+
+      const resolvedImageUrl = state.imageUrl.trim();
+      if (!activeUploadId && !resolvedImageUrl) {
+        throw new Error(
+          currentSlot.status === "error"
+            ? currentSlot.error || "Cover image upload failed. Please remove and upload again."
+            : "Please upload a cover image or paste a valid image URL."
+        );
       }
 
       const payload = {
@@ -338,18 +507,21 @@ export default function AdminBlogsClient({
         excerpt: state.excerpt,
         content: state.content,
         isPublished: state.isPublished,
-        image: {
-          ...(resolvedPublicId ? { publicId: resolvedPublicId } : {}),
-          url: resolvedImageUrl,
-        },
+        ...(activeUploadId ? { imageUploadId: activeUploadId } : {}),
+        ...(resolvedImageUrl
+          ? {
+              image: {
+                ...(state.imagePublicId ? { publicId: state.imagePublicId } : {}),
+                url: resolvedImageUrl,
+              },
+            }
+          : {}),
       };
 
       return editBlog
         ? updateBlogPost(editBlog._id, payload)
         : createBlogPost(payload);
     },
-    onMutate: () => setIsUploading(true),
-    onSettled: () => setIsUploading(false),
     onSuccess: (res) => {
       if (!res?.success) {
         toast.error(res?.error || "Failed to save blog post");
@@ -357,13 +529,14 @@ export default function AdminBlogsClient({
       }
       toast.success(editBlog ? "Blog post updated" : "Blog post published");
       queryClient.invalidateQueries({ queryKey: adminKeys.blogsRoot() });
+      revokeSlotBlobUrl(coverSlotRef.current);
+      const emptySlot = createEmptyCoverSlot();
+      coverSlotRef.current = emptySlot;
+      isModalOpenRef.current = false;
+      setCoverSlot(emptySlot);
       setIsModalOpen(false);
       setEditBlog(null);
-      setSelectedFile(null);
-      if (localPreviewUrl) {
-        URL.revokeObjectURL(localPreviewUrl);
-        setLocalPreviewUrl(null);
-      }
+      if (fileInputRef.current) fileInputRef.current.value = "";
     },
     onError: (err: Error) => {
       toast.error(err?.message || "Failed to save blog post");
@@ -409,7 +582,9 @@ export default function AdminBlogsClient({
   const isMutating =
     saveMutation.isPending || togglePublishMutation.isPending || deleteMutation.isPending;
 
-  const activePreviewUrl = localPreviewUrl || formState.imageUrl;
+  const activePreviewUrl = coverSlot.previewUrl || formState.imageUrl;
+  const isUploadingCover = coverSlot.status === "uploading";
+  const isSubmitting = saveMutation.isPending || isUploadingCover;
 
   return (
     <div className="flex flex-col h-full gap-4">
@@ -643,50 +818,72 @@ export default function AdminBlogsClient({
                   Cover Image *
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-                  <label className="relative flex flex-col items-center justify-center h-36 rounded-2xl border-2 border-dashed border-gray-200 hover:border-[#c25b5e] bg-gray-50 cursor-pointer overflow-hidden transition-colors">
-                    {activePreviewUrl ? (
-                      <img
-                        src={activePreviewUrl}
-                        alt="Cover preview"
-                        className="w-full h-full object-cover"
+                  <div className="relative h-36 rounded-2xl border-2 border-dashed border-gray-200 hover:border-[#c25b5e] bg-gray-50 overflow-hidden transition-colors">
+                    <label className="w-full h-full flex flex-col items-center justify-center cursor-pointer">
+                      {activePreviewUrl ? (
+                        <img
+                          src={activePreviewUrl}
+                          alt="Cover preview"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center gap-1.5 text-gray-400">
+                          <ImagePlus size={22} />
+                          <span className={`${tx.className} text-xs font-semibold`}>
+                            Upload Cover Photo
+                          </span>
+                          <span className="text-[10px]">PNG, JPG, WEBP up to 5MB</span>
+                        </div>
+                      )}
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileChange}
+                        className="sr-only"
                       />
-                    ) : (
-                      <div className="flex flex-col items-center gap-1.5 text-gray-400">
-                        <ImagePlus size={22} />
-                        <span className={`${tx.className} text-xs font-semibold`}>
-                          Upload Cover Photo
+                    </label>
+
+                    {coverSlot.status === "uploading" && (
+                      <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center text-white gap-1.5 pointer-events-none">
+                        <Loader2 size={18} className="animate-spin" />
+                        <span className={`${tx.className} text-[10px] font-semibold uppercase tracking-wider`}>
+                          Uploading...
                         </span>
-                        <span className="text-[10px]">PNG, JPG, WEBP up to 5MB</span>
                       </div>
                     )}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleFileChange}
-                      className="sr-only"
-                    />
-                  </label>
+
+                    {coverSlot.status === "error" && (
+                      <div className="absolute inset-x-0 bottom-0 bg-red-600/90 text-white px-2.5 py-1 text-[10px] font-semibold truncate">
+                        {coverSlot.error || "Upload failed"}
+                      </div>
+                    )}
+
+                    {activePreviewUrl && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          handleRemoveCover();
+                        }}
+                        title="Remove cover image"
+                        className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 hover:bg-red-600 text-white flex items-center justify-center transition-colors z-10"
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
+                  </div>
                   <div className="space-y-2">
                     <p className={`${tx.className} text-[11px] text-gray-500`}>
-                      Upload a photo above, or paste an image URL / public path (e.g.{" "}
-                      <code className="text-[#c25b5e]">/blog-hydration.png</code>).
+                      Images upload straight to Cloudflare R2 on selection. Click{" "}
+                      <span className="font-semibold text-[#15161b]">×</span> to remove or replace, or paste a direct image URL below.
                     </p>
                     <input
                       type="text"
-                      placeholder="/blog-hydration.png or https://..."
+                      placeholder="https://..."
                       value={formState.imageUrl}
-                      onChange={(e) => {
-                        setSelectedFile(null);
-                        if (localPreviewUrl) {
-                          URL.revokeObjectURL(localPreviewUrl);
-                          setLocalPreviewUrl(null);
-                        }
-                        setFormState((prev) => ({
-                          ...prev,
-                          imageUrl: e.target.value,
-                          imagePublicId: undefined,
-                        }));
-                      }}
+                      onChange={(e) => handleManualImageUrlChange(e.target.value)}
                       className={`${tx.className} w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none`}
                     />
                   </div>
@@ -955,11 +1152,17 @@ export default function AdminBlogsClient({
                   </button>
                   <button
                     type="submit"
-                    disabled={isUploading}
+                    disabled={isSubmitting}
                     className={`${tx.className} px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest bg-[#15161b] hover:bg-[#c25b5e] text-white transition-colors disabled:opacity-50 flex items-center gap-2`}
                   >
-                    {isUploading && <Loader2 size={14} className="animate-spin" />}
-                    {editBlog ? "Save Changes" : formState.isPublished ? "Publish Post" : "Save Draft"}
+                    {isSubmitting && <Loader2 size={14} className="animate-spin" />}
+                    {isUploadingCover
+                      ? "Uploading Image..."
+                      : editBlog
+                        ? "Save Changes"
+                        : formState.isPublished
+                          ? "Publish Post"
+                          : "Save Draft"}
                   </button>
                 </div>
               </div>

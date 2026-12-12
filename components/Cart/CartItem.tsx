@@ -18,16 +18,26 @@ interface CartItemProps {
 }
 
 export default function CartItem({ item, onUpdateQty, onRemove }: CartItemProps) {
+  const imageSrc =
+    typeof item.image === "string"
+      ? item.image || "/can1.png"
+      : (item.image as { url?: string })?.url || "/can1.png";
+
   return (
     <div className="group relative bg-white border border-gray-100 rounded-[1.25rem] p-4 sm:p-5 hover:shadow-[0_8px_30px_rgba(0,0,0,0.04)] hover:border-gray-200 transition-all duration-300">
       <div className="flex gap-4 sm:gap-6">
         {/* Image — clickable, links to product page */}
         <Link href={`/products/${item.flavor}`} className="w-20 h-24 sm:w-28 sm:h-32 bg-gradient-to-b from-gray-50 to-gray-100/50 rounded-xl flex items-center justify-center shrink-0 border border-gray-100 relative overflow-hidden group-hover:border-gray-200 transition-colors">
           <Image 
-            src={typeof item.image === 'string' ? item.image : (item.image as any)?.url || ''} 
+            src={imageSrc} 
             alt={item.name} 
             width={150} 
-            height={250} 
+            height={250}
+            unoptimized={
+              imageSrc.startsWith("/api/r2/") ||
+              imageSrc.startsWith("http://") ||
+              imageSrc.startsWith("https://")
+            }
             className="w-auto h-[120%] object-contain drop-shadow-md group-hover:scale-105 transition-transform duration-500" 
             style={{ width: 'auto', height: 'auto' }} 
           />

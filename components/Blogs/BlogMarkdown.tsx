@@ -68,6 +68,9 @@ function renderInlineMarkdown(text: string): ReactNode[] {
 type Block =
   | { type: "h2"; text: string }
   | { type: "h3"; text: string }
+  | { type: "h4"; text: string }
+  | { type: "hr" }
+  | { type: "image"; alt: string; url: string }
   | { type: "blockquote"; lines: string[] }
   | { type: "ul"; items: string[] }
   | { type: "ol"; items: string[] }
@@ -88,8 +91,30 @@ function parseBlocks(markdown: string): Block[] {
       continue;
     }
 
+    if (line.startsWith("#### ")) {
+      blocks.push({ type: "h4", text: line.slice(5).trim() });
+      i++;
+      continue;
+    }
+
     if (line.startsWith("### ")) {
       blocks.push({ type: "h3", text: line.slice(4).trim() });
+      i++;
+      continue;
+    }
+
+    if (/^(-{3,}|\*{3,})$/.test(line)) {
+      blocks.push({ type: "hr" });
+      i++;
+      continue;
+    }
+
+    const imgMatch = /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(line);
+    if (imgMatch) {
+      const [, alt, url] = imgMatch;
+      if (isSafeLinkHref(url)) {
+        blocks.push({ type: "image", alt: alt.trim(), url: url.trim() });
+      }
       i++;
       continue;
     }
@@ -142,6 +167,8 @@ function parseBlocks(markdown: string): Block[] {
       lines[i].trim() !== "" &&
       !lines[i].trim().startsWith("#") &&
       !lines[i].trim().startsWith(">") &&
+      !/^(-{3,}|\*{3,})$/.test(lines[i].trim()) &&
+      !/^!\[[^\]]*\]\([^)]+\)$/.test(lines[i].trim()) &&
       !/^[-*]\s+/.test(lines[i].trim()) &&
       !/^\d+\.\s+/.test(lines[i].trim())
     ) {
@@ -185,6 +212,38 @@ export default function BlogMarkdown({
             >
               {renderInlineMarkdown(block.text)}
             </h3>
+          );
+        }
+
+        if (block.type === "h4") {
+          return (
+            <h4
+              key={idx}
+              className={`${titleFont.className} text-lg text-[#15161b] uppercase tracking-wider mt-6 mb-2`}
+            >
+              {renderInlineMarkdown(block.text)}
+            </h4>
+          );
+        }
+
+        if (block.type === "hr") {
+          return <hr key={idx} className="my-10 border-t border-black/10" />;
+        }
+
+        if (block.type === "image") {
+          return (
+            <figure key={idx} className="my-8 overflow-hidden rounded-2xl bg-[#f5f3ef]">
+              <img
+                src={block.url}
+                alt={block.alt || "Article illustration"}
+                className="w-full h-auto object-cover"
+              />
+              {block.alt && (
+                <figcaption className="px-4 py-2.5 text-xs text-gray-500">
+                  {block.alt}
+                </figcaption>
+              )}
+            </figure>
           );
         }
 

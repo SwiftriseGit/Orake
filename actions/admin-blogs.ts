@@ -6,7 +6,7 @@ import { Blog, type IBlog } from "@/models/Blog";
 import { requireAdmin } from "@/lib/session";
 import { ensureBlogsSeeded } from "@/lib/data/blog";
 import { estimateReadTimeMinutes, slugifyBlogTitle } from "@/lib/blog-utils";
-import { deleteImageAction } from "./upload";
+import { MediaService } from "@/lib/media-service";
 
 function getErrorMessage(error: unknown, fallback: string): string {
   if (error && typeof error === "object" && "message" in error) {
@@ -24,6 +24,7 @@ function isDuplicateKeyError(error: unknown): boolean {
       (error as { code?: unknown }).code === 11000
   );
 }
+
 function isValidImageUrl(url: string): boolean {
   const trimmed = url.trim();
   if (trimmed.startsWith("/")) return true;
@@ -56,7 +57,8 @@ export interface BlogInputPayload {
   tag: string;
   author: string;
   publishedDate?: string;
-  image: {
+  imageUploadId?: string;
+  image?: {
     publicId?: string;
     url: string;
   };
@@ -66,7 +68,7 @@ export interface BlogInputPayload {
 
 export async function createBlogPost(data: BlogInputPayload) {
   try {
-    await requireAdmin();
+    const session = await requireAdmin();
     await ensureBlogsSeeded();
     await connectDB();
 
@@ -76,7 +78,6 @@ export async function createBlogPost(data: BlogInputPayload) {
     const tag = data.tag?.trim() || "Gut Health";
     const author = data.author?.trim() || "ORAKE TEAM";
     const slug = slugifyBlogTitle(data.slug?.trim() || title || "");
-    const imageUrl = data.image?.url?.trim();
 
     if (!title || !excerpt || !content) {
       return { success: false, error: "Title, excerpt, and article content are required." };
@@ -84,7 +85,28 @@ export async function createBlogPost(data: BlogInputPayload) {
     if (!slug) {
       return { success: false, error: "Please provide a valid URL slug or title." };
     }
-    if (!imageUrl || !isValidImageUrl(imageUrl)) {
+
+    let resolvedImage: { publicId?: string; url: string } | undefined;
+    if (data.imageUploadId) {
+      const verified = await MediaService.verifyUploads({
+        uploadIds: [data.imageUploadId],
+        userId: session.user.id,
+      });
+      if (!verified.success || !verified.assets?.[0]) {
+        return { success: false, error: verified.error || "Uploaded cover image is invalid." };
+      }
+      resolvedImage = {
+        publicId: verified.assets[0].publicId,
+        url: verified.assets[0].url,
+      };
+    } else if (data.image?.url && isValidImageUrl(data.image.url)) {
+      resolvedImage = {
+        ...(data.image.publicId ? { publicId: data.image.publicId } : {}),
+        url: data.image.url.trim(),
+      };
+    }
+
+    if (!resolvedImage?.url) {
       return { success: false, error: "Please upload a cover image or enter a valid image URL." };
     }
 
@@ -98,14 +120,20 @@ export async function createBlogPost(data: BlogInputPayload) {
       tag,
       author,
       publishedDate,
-      image: {
-        ...(data.image.publicId ? { publicId: data.image.publicId } : {}),
-        url: imageUrl,
-      },
+      image: resolvedImage,
       content,
       readTimeMinutes: estimateReadTimeMinutes(content),
       isPublished: Boolean(data.isPublished),
     }).save();
+
+    if (data.imageUploadId) {
+      await MediaService.attachUploads({
+        uploadIds: [data.imageUploadId],
+        userId: session.user.id,
+        resourceType: "blog",
+        resourceId: created._id.toString(),
+      });
+    }
 
     revalidateBlogCaches([created.slug]);
     return { success: true, slug: created.slug };
@@ -122,7 +150,7 @@ export async function createBlogPost(data: BlogInputPayload) {
 
 export async function updateBlogPost(id: string, data: Partial<BlogInputPayload>) {
   try {
-    await requireAdmin();
+    const session = await requireAdmin();
     await connectDB();
 
     const existing = await Blog.findById(id).lean<BlogLeanDoc | null>();
@@ -169,16 +197,23 @@ export async function updateBlogPost(id: string, data: Partial<BlogInputPayload>
       }
       updatePayload.slug = normalizedSlug;
     }
-    if (data.image?.url !== undefined) {
+
+    if (data.imageUploadId) {
+      const verified = await MediaService.verifyUploads({
+        uploadIds: [data.imageUploadId],
+        userId: session.user.id,
+      });
+      if (!verified.success || !verified.assets?.[0]) {
+        return { success: false, error: verified.error || "Uploaded cover image is invalid." };
+      }
+      updatePayload.image = {
+        publicId: verified.assets[0].publicId,
+        url: verified.assets[0].url,
+      };
+    } else if (data.image?.url !== undefined) {
       const url = data.image.url.trim();
       if (!url || !isValidImageUrl(url)) {
         return { success: false, error: "Invalid cover image URL." };
-      }
-      if (
-        existing.image?.publicId &&
-        existing.image.publicId !== data.image.publicId
-      ) {
-        await deleteImageAction(existing.image.publicId).catch(() => {});
       }
       updatePayload.image = {
         ...(data.image.publicId ? { publicId: data.image.publicId } : {}),
@@ -187,6 +222,24 @@ export async function updateBlogPost(id: string, data: Partial<BlogInputPayload>
     }
 
     await Blog.findByIdAndUpdate(id, { $set: updatePayload });
+
+    if (data.imageUploadId) {
+      await MediaService.attachUploads({
+        uploadIds: [data.imageUploadId],
+        userId: session.user.id,
+        resourceType: "blog",
+        resourceId: id,
+      });
+    }
+
+    // Delete replaced R2 cover ONLY after DB commit succeeds
+    const nextImg = updatePayload.image as { publicId?: string; url?: string } | undefined;
+    if (nextImg && existing.image?.url && existing.image.url !== nextImg.url) {
+      void MediaService.detachUploads({
+        keysOrUrls: [existing.image.publicId, existing.image.url],
+      }).catch((err) => console.error("Failed async R2 detach after blog update:", err));
+    }
+
     const nextSlug = typeof updatePayload.slug === "string" ? updatePayload.slug : undefined;
     revalidateBlogCaches([existing.slug, nextSlug]);
     return { success: true, slug: nextSlug || existing.slug };
@@ -233,11 +286,14 @@ export async function deleteBlogPost(id: string) {
       return { success: false, error: "Blog post not found." };
     }
 
-    if (blog.image?.publicId) {
-      await deleteImageAction(blog.image.publicId).catch(() => {});
+    await Blog.findByIdAndDelete(id);
+
+    if (blog.image?.publicId || blog.image?.url) {
+      void MediaService.detachUploads({
+        keysOrUrls: [blog.image?.publicId, blog.image?.url],
+      }).catch((err) => console.error("Failed R2 cleanup after blog delete:", err));
     }
 
-    await Blog.findByIdAndDelete(id);
     revalidateBlogCaches([blog.slug]);
     return { success: true };
   } catch (error: unknown) {

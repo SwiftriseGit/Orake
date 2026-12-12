@@ -7,7 +7,10 @@ export const DEFAULT_BLOG_SEED_POSTS = [
     tag: "Science & Gut Health",
     author: "DR. KATE",
     publishedDate: new Date("2025-10-12T10:00:00.000Z"),
-    image: { url: "/blog-hydration.png" },
+    image: {
+      publicId: "orake/blogs/532944a2-a22b-498b-a2e4-64ad854a1271.png",
+      url: "/api/r2/orake/blogs/532944a2-a22b-498b-a2e4-64ad854a1271.png",
+    },
     isPublished: true,
     readTimeMinutes: 2,
     content: `It's 3 AM. The glow of the monitor is the only light in the room. You reach for a soda, hoping for something that actually tastes good without wrecking your gut. Most drinks fail you. Not Orake.
@@ -35,7 +38,10 @@ Next time you're craving something fizzy, reach for the can that's built on scie
     tag: "Flavor Lab",
     author: "THE TEAM",
     publishedDate: new Date("2025-10-01T10:00:00.000Z"),
-    image: { url: "/blog-flavor.png" },
+    image: {
+      publicId: "orake/blogs/218bc13b-030a-4251-b1c6-36ff59524cbd.png",
+      url: "/api/r2/orake/blogs/218bc13b-030a-4251-b1c6-36ff59524cbd.png",
+    },
     isPublished: true,
     readTimeMinutes: 2,
     content: `Creating a prebiotic fiber soda that actually tastes good without relying on fifty grams of sugar is one of the hardest challenges in the beverage industry. Most "zero sugar" drinks taste like a science experiment gone wrong. We refused to accept that compromise.
