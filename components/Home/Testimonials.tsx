@@ -32,7 +32,7 @@ const TestimonialCard = ({ t, idx }: { t: any, idx: number }) => {
 
   return (
     <div
-      className="flex-shrink-0 w-[260px] sm:w-[300px] md:w-[350px] lg:w-[400px] min-h-[320px] sm:min-h-[auto] bg-gradient-to-br from-white via-pink-50/40 to-yellow-50/40 rounded-[24px] p-6 sm:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative transform transition-transform duration-300 hover:-translate-y-2 cursor-pointer flex flex-col h-full border border-gray-100 overflow-hidden group"
+      className="flex-shrink-0 w-[265px] sm:w-[310px] md:w-[350px] lg:w-[390px] min-h-[280px] sm:min-h-[auto] bg-gradient-to-br from-white via-pink-50/40 to-yellow-50/40 rounded-[24px] p-6 sm:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative transform transition-transform duration-300 hover:-translate-y-2 cursor-pointer flex flex-col h-full border border-gray-100 overflow-hidden group"
     >
       {/* Decorative Background Image */}
       <div className="absolute -bottom-6 -right-6 w-32 h-32 sm:w-40 sm:h-40 opacity-70 group-hover:opacity-90 transition-opacity duration-500 pointer-events-none transform -rotate-12">
@@ -44,18 +44,18 @@ const TestimonialCard = ({ t, idx }: { t: any, idx: number }) => {
         className="absolute top-0 left-0 right-0 h-[4px] bg-[#de3e4f] opacity-80 transition-opacity group-hover:opacity-100"
       />
 
-      <div className="relative z-10 flex flex-col h-full mt-2">
+      <div className="relative z-10 flex flex-col h-full mt-2 min-w-0">
         <Stars count={t.rating} />
 
-        <p className="text-lg font-medium leading-[1.6] text-[#292a31] italic flex-grow">
-          "{t.text}"
+        <p className="text-base sm:text-lg font-medium leading-[1.6] text-[#292a31] italic flex-grow break-words">
+          &ldquo;{t.text}&rdquo;
         </p>
 
-        <div className="mt-8 flex items-center justify-between gap-4">
-          <p className="font-bold text-[#15161b] text-base leading-tight uppercase tracking-wider">{reviewerName}</p>
+        <div className="mt-8 flex items-center justify-between gap-4 min-w-0">
+          <p className="font-bold text-[#15161b] text-sm sm:text-base leading-tight uppercase tracking-wider break-words">{reviewerName}</p>
           
           {/* Subtle dash to finish the minimalist layout */}
-          <div className="w-6 h-[2px] bg-[#de3e4f]/30 rounded-full" />
+          <div className="w-6 h-[2px] shrink-0 bg-[#de3e4f]/30 rounded-full" />
         </div>
       </div>
     </div>
@@ -82,12 +82,16 @@ export default async function Testimonials() {
   return (
     <section 
       id="testimonials" 
-      className={`relative w-full overflow-hidden bg-[#faf9f6] px-4 sm:px-8 lg:px-28 pt-8 pb-8 sm:pt-14 sm:pb-12 md:pt-20 md:pb-16 ${textFont.className}`}
+      className={`relative w-full overflow-hidden bg-[#faf9f6] px-4 sm:px-8 lg:px-14 xl:px-24 pt-8 pb-8 sm:pt-14 sm:pb-12 md:pt-20 md:pb-16 ${textFont.className}`}
     >
       <style>{`
         @keyframes scroll-marquee {
           from { transform: translateX(0); }
           to { transform: translateX(calc(-100% - 2rem)); } /* 2rem is gap-8 on desktop */
+        }
+        @keyframes scroll-marquee-mobile {
+          from { transform: translateX(0); }
+          to { transform: translateX(calc(-100% - 1.5rem)); } /* 1.5rem is gap-6 on mobile */
         }
         .animate-marquee {
           animation: scroll-marquee 80s linear infinite; /* very slow */
@@ -105,18 +109,18 @@ export default async function Testimonials() {
           animation-play-state: paused;
         }
 
-        @media (max-width: 640px) {
+        @media (max-width: 639px) {
           .animate-marquee {
+            animation-name: scroll-marquee-mobile;
             animation-duration: 60s; /* Slower on mobile */
-            to { transform: translateX(calc(-100% - 1.5rem)); } /* 1.5rem is gap-6 on mobile */
           }
         }
       `}</style>
 
        
 
-      {/* Center the whole content to a max width of 1500px as requested */}
-      <div className="relative z-10 w-full max-w-[1400px] mx-auto">
+      {/* Center the whole content to a max width of 1440px */}
+      <div className="relative z-10 w-full max-w-[1440px] mx-auto">
         <div className="mb-12 sm:mb-20">
           <div className="text-center">
             <span className="inline-block px-4 py-1.5 rounded-full bg-[#c25b5e] text-[#ffffff] text-xs sm:text-sm font-semibold tracking-widest uppercase mb-4 shadow-sm border border-[#8a9b87]/20">

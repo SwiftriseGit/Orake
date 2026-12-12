@@ -1,6 +1,6 @@
 export default function ContactMap() {
   return (
-    <div className="rounded-3xl overflow-hidden border border-gray-100 shadow-sm w-full h-[400px] sm:h-[500px]">
+    <div className="rounded-3xl overflow-hidden border border-gray-100 shadow-sm w-full h-[280px] sm:h-[380px] lg:h-[440px]">
       <div className="relative h-full w-full bg-gray-100">
         <iframe
           title="Orake Location"

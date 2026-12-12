@@ -13,8 +13,8 @@ export default function Advertising() {
         }
     }, []);
     return (
-        <section className="bg-white pb-20 px-4 sm:px-8 lg:px-20">
-            <div className="max-w-[1400px] mx-auto relative rounded-3xl sm:rounded-[2rem] overflow-hidden shadow-2xl h-[400px] md:h-[500px] lg:h-[600px] group">
+        <section className="bg-white pb-14 sm:pb-20 px-4 sm:px-8 lg:px-14 xl:px-20">
+            <div className="max-w-[1440px] mx-auto relative rounded-3xl sm:rounded-[2rem] overflow-hidden shadow-2xl h-[340px] sm:h-[420px] lg:h-[500px] xl:h-[560px] group">
                 <div className="absolute inset-0 bg-black/30 z-10 transition-colors duration-700 group-hover:bg-black/50" />
                 <video
                     ref={videoRef}
@@ -25,13 +25,13 @@ export default function Advertising() {
                     playsInline
                     className="absolute inset-0 w-full h-full object-cover object-center filter saturate-110 transition-transform duration-1000 group-hover:scale-105"
                 />
-                <div className="absolute inset-0 z-20 flex flex-col items-center justify-center text-center p-8">
+                <div className="absolute inset-0 z-20 flex flex-col items-center justify-center text-center p-5 sm:p-8">
                     <motion.h3
                         initial={{ opacity: 0, y: 20 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: false }}
                         transition={{ duration: 0.6 }}
-                        className={`${titleFont.className} text-5xl md:text-6xl lg:text-8xl text-white uppercase tracking-wider leading-[0.9] mb-4 drop-shadow-2xl`}
+                        className={`${titleFont.className} text-[clamp(2.25rem,6vw,5.25rem)] text-white uppercase tracking-wider leading-[0.95] mb-3 sm:mb-4 drop-shadow-2xl`}
                     >
                         Unleash the <br className="md:hidden" /><span className="text-[#c25b5e]">Chaos</span>
                     </motion.h3>

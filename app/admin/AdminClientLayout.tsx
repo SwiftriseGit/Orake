@@ -92,13 +92,13 @@ export default function AdminClientLayout({
   };
 
   return (
-    <div className="h-screen overflow-hidden bg-[#f5f5f7] flex">
+    <div className="min-h-dvh lg:h-dvh lg:overflow-hidden bg-[#f5f5f7] flex">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
       )}
 
-      <aside className={`fixed lg:relative top-0 left-0 h-screen w-[260px] bg-[#15161b] flex flex-col z-50 shrink-0 transition-transform duration-300 ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
+      <aside className={`fixed lg:relative top-0 left-0 h-dvh w-[260px] bg-[#15161b] flex flex-col z-50 shrink-0 transition-transform duration-300 ${sidebarOpen ? "translate-x-0 visible pointer-events-auto" : "-translate-x-full lg:translate-x-0 invisible lg:visible pointer-events-none lg:pointer-events-auto"}`}>
         {/* Logo */}
         <div className="px-6 py-6 flex items-center justify-between border-b border-white/5 shrink-0">
           <Link
@@ -113,7 +113,7 @@ export default function AdminClientLayout({
               <span className={`${textFont.className} block text-gray-500 text-[10px] uppercase tracking-[0.3em] -mt-0.5`}>Admin Panel</span>
             </div>
           </Link>
-          <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-gray-400 hover:text-white">
+          <button onClick={() => setSidebarOpen(false)} aria-label="Close sidebar" className="lg:hidden text-gray-400 hover:text-white w-10 h-10 -mr-2 flex items-center justify-center rounded-lg">
             <X size={20} />
           </button>
         </div>
@@ -169,22 +169,24 @@ export default function AdminClientLayout({
       </aside>
 
       {/* Right side — topbar + scrollable content */}
-      <div className="flex-1 flex flex-col min-w-0 h-screen">
-        {/* Topbar — fixed */}
-        <header className="bg-white border-b border-gray-200/50 px-6 py-4 flex items-center justify-between shrink-0 z-30">
-          <div className="flex items-center gap-4">
-            <button onClick={() => setSidebarOpen(true)} className="lg:hidden text-gray-600 hover:text-[#15161b]">
+      <div className="flex-1 flex flex-col min-w-0 min-h-dvh lg:h-dvh lg:min-h-0">
+        {/* Topbar — sticky on mobile, fixed inside flex col on lg+ */}
+        <header className="sticky lg:static top-0 bg-white border-b border-gray-200/50 px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between shrink-0 z-30">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <button onClick={() => setSidebarOpen(true)} aria-label="Open sidebar" className="lg:hidden text-gray-600 hover:text-[#15161b] w-10 h-10 -ml-2 flex items-center justify-center rounded-lg shrink-0">
               <Menu size={22} />
             </button>
-            <h2 className={`${titleFont.className} text-xl uppercase tracking-wide text-[#15161b]`}>
+            <h2 className={`${titleFont.className} text-lg sm:text-xl uppercase tracking-wide text-[#15161b] truncate`}>
               {navItems.find((n) => isRouteMatch(n.href, effectivePath))?.label || "Dashboard"}
             </h2>
           </div>
         </header>
 
-        {/* Content — ONLY this scrolls */}
-        <main className="flex-1 overflow-y-auto p-6 md:p-8">
-          {children}
+        {/* Content */}
+        <main className="flex-1 lg:overflow-y-auto p-4 sm:p-6 md:p-8">
+          <div className="max-w-[1600px] mx-auto w-full lg:h-full">
+            {children}
+          </div>
         </main>
       </div>
     </div>

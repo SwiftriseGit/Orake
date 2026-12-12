@@ -41,7 +41,7 @@ export default function NewsBlogs({ posts }: { posts: SerializedBlogPost[] }) {
             </span>
             <span className="h-[2px] w-8 bg-[#de3e4f]" />
           </div>
-          <h2 className={`${titleFont.className} text-[clamp(3.5rem,6vw,5.5rem)] uppercase leading-[0.95] tracking-wide text-[#15161b]`}>
+          <h2 className={`${titleFont.className} text-[clamp(2.35rem,6vw,5rem)] uppercase leading-[0.95] tracking-wide text-[#15161b]`}>
             Latest <span className="text-[#de3e4f] block sm:inline">Intel.</span>
           </h2>
           <p className={`${textFont.className} text-gray-400 text-sm md:text-base tracking-[0.15em] uppercase max-w-lg mx-auto mt-5`}>
@@ -95,7 +95,7 @@ export default function NewsBlogs({ posts }: { posts: SerializedBlogPost[] }) {
                 <Link href={`/blog/${post.slug}`} className="block group">
                   <article className="cursor-pointer flex flex-col items-start text-left relative h-full">
                     {/* Image Container */}
-                    <div className="relative w-full aspect-[4/5] md:aspect-square lg:aspect-[4/3] xl:aspect-[16/10] overflow-hidden rounded-[2rem] lg:rounded-[3rem] mb-8 bg-[#15161b]">
+                    <div className="relative w-full aspect-[16/10] sm:aspect-[4/3] xl:aspect-[16/10] overflow-hidden rounded-[1.75rem] lg:rounded-[2.5rem] mb-6 sm:mb-8 bg-[#15161b]">
                       {(() => {
                         const coverUrl = getBlogImageUrl(post.image);
                         return (

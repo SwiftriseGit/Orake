@@ -55,7 +55,7 @@ async function BlogPostContent({
   return (
     <>
       {/* Hero Section */}
-      <div className="relative w-full min-h-[65vh] md:min-h-[70vh] bg-[#15161b] pt-32 pb-12 md:pt-40 md:pb-20 flex flex-col justify-end">
+      <div className="relative w-full min-h-[420px] sm:min-h-[480px] lg:min-h-[540px] bg-[#15161b] pt-24 pb-10 sm:pt-32 sm:pb-14 lg:pt-36 lg:pb-16 flex flex-col justify-end">
         <div className="absolute inset-0 z-0">
           <Image
             src={coverUrl}
@@ -68,17 +68,17 @@ async function BlogPostContent({
           <div className="absolute inset-0 bg-gradient-to-t from-[#15161b] via-[#15161b]/70 md:via-[#15161b]/40 to-[#15161b]/30 md:to-transparent" />
         </div>
 
-        <div className="relative z-10 w-full px-6 md:px-12 lg:px-24">
+        <div className="relative z-10 w-full px-4 sm:px-8 lg:px-14 xl:px-20">
           <div className="max-w-4xl mx-auto">
             <Link
               href="/blog"
-              className={`${textFont.className} inline-flex items-center gap-2 text-white/80 hover:text-white text-sm font-bold uppercase tracking-widest mb-8 transition-colors`}
+              className={`${textFont.className} inline-flex items-center gap-2 text-white/80 hover:text-white text-xs sm:text-sm font-bold uppercase tracking-widest mb-6 sm:mb-8 transition-colors`}
             >
               <ArrowLeft size={16} />
               Back to Intel
             </Link>
 
-            <div className="flex flex-wrap items-center gap-4 mb-6">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4 mb-5 sm:mb-6">
               <span className={`${textFont.className} bg-[#de3e4f] text-white text-xs font-bold px-4 py-1.5 rounded-full uppercase tracking-wider`}>
                 {post.tag}
               </span>
@@ -95,11 +95,11 @@ async function BlogPostContent({
               )}
             </div>
 
-            <h1 className={`${titleFont.className} text-4xl md:text-6xl lg:text-7xl text-white uppercase leading-[1.05] tracking-wide mb-8`}>
+            <h1 className={`${titleFont.className} text-[clamp(1.85rem,4.8vw,4.25rem)] text-white uppercase leading-[1.05] tracking-wide mb-6 sm:mb-8 break-words`}>
               {post.title}
             </h1>
 
-            <div className={`${textFont.className} flex items-center gap-3 text-white/90 text-sm font-bold uppercase tracking-[0.2em]`}>
+            <div className={`${textFont.className} flex items-center gap-3 text-white/90 text-xs sm:text-sm font-bold uppercase tracking-[0.2em]`}>
               <div className="w-8 h-[2px] bg-[#de3e4f]" />
               <span>Written by {post.author}</span>
             </div>
@@ -108,14 +108,14 @@ async function BlogPostContent({
       </div>
 
       {/* Article Content */}
-      <div className="max-w-3xl mx-auto px-6 md:px-12 pt-16 md:pt-24">
+      <div className="max-w-3xl mx-auto px-4 sm:px-8 md:px-12 pt-12 sm:pt-16 md:pt-20">
         <BlogMarkdown content={post.content} />
       </div>
 
       {/* More Articles */}
       {morePosts.length > 0 && (
-        <div className="max-w-5xl mx-auto px-6 md:px-12 pt-20 mt-16 border-t border-gray-200">
-          <div className="flex items-center justify-between mb-8">
+        <div className="max-w-5xl mx-auto px-4 sm:px-8 md:px-12 pt-14 sm:pt-20 mt-14 sm:mt-16 border-t border-gray-200">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
             <h2 className={`${titleFont.className} text-2xl sm:text-3xl uppercase tracking-wide text-[#15161b]`}>
               More From The Grid
             </h2>

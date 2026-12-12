@@ -44,19 +44,20 @@ export default function Pagination({
       <p className="text-xs text-gray-400">
         Showing {from}–{to} of {total} {itemLabel}{total !== 1 ? "s" : ""}
       </p>
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center justify-center gap-1.5">
         <button
           type="button"
           onClick={() => onPage(page - 1)}
           disabled={page <= 1}
-          className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400 hover:bg-gray-200 hover:text-[#15161b] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          aria-label="Previous page"
+          className="min-w-[32px] h-8 px-2 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400 hover:bg-gray-200 hover:text-[#15161b] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
         >
           <ChevronLeft size={14} />
         </button>
 
         {getPages().map((p, i) =>
           p === "..." ? (
-            <span key={`dots-${i}`} className="w-7 h-7 flex items-center justify-center text-xs text-gray-400">
+            <span key={`dots-${i}`} className="min-w-[28px] h-8 flex items-center justify-center text-xs text-gray-400">
               ···
             </span>
           ) : (
@@ -64,7 +65,7 @@ export default function Pagination({
               type="button"
               key={p}
               onClick={() => onPage(p)}
-              className={`w-7 h-7 rounded-lg text-xs font-bold transition-colors ${
+              className={`min-w-[32px] h-8 px-2 rounded-lg text-xs font-bold transition-colors ${
                 page === p
                   ? "bg-[#c25b5e] text-white shadow-sm"
                   : "bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-[#15161b]"
@@ -79,7 +80,8 @@ export default function Pagination({
           type="button"
           onClick={() => onPage(page + 1)}
           disabled={page >= totalPages}
-          className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400 hover:bg-gray-200 hover:text-[#15161b] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          aria-label="Next page"
+          className="min-w-[32px] h-8 px-2 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400 hover:bg-gray-200 hover:text-[#15161b] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
         >
           <ChevronRight size={14} />
         </button>

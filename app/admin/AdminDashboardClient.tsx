@@ -46,12 +46,12 @@ export default function AdminDashboardClient() {
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8 pb-6">
       {/* Welcome */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className={`${tf.className} text-3xl md:text-4xl uppercase tracking-wide text-[#15161b]`}>
+            <h1 className={`${tf.className} text-2xl sm:text-3xl md:text-4xl uppercase tracking-wide text-[#15161b]`}>
               Welcome back, <span className="text-[#c25b5e]">Admin</span>
             </h1>
             {isRefreshing && <Loader2 size={16} className="animate-spin text-[#c25b5e]" />}
@@ -79,36 +79,36 @@ export default function AdminDashboardClient() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         {statCards.map((stat) => (
-          <div key={stat.label} className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm hover:shadow-md transition-shadow group">
-            <div className="flex items-start justify-between mb-4">
-              <div className="w-11 h-11 rounded-xl flex items-center justify-center" style={{ backgroundColor: stat.color + "15" }}>
+          <div key={stat.label} className="bg-white rounded-2xl p-4 sm:p-5 border border-gray-100 shadow-sm hover:shadow-md transition-shadow group">
+            <div className="flex items-start justify-between mb-3 sm:mb-4">
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center" style={{ backgroundColor: stat.color + "15" }}>
                 <stat.icon size={20} style={{ color: stat.color }} />
               </div>
             </div>
-            <p className={`${tf.className} text-2xl md:text-3xl text-[#15161b] tracking-wide`}>{stat.value}</p>
-            <p className={`${tx.className} text-gray-400 text-xs uppercase tracking-widest mt-1`}>{stat.label}</p>
+            <p className={`${tf.className} text-xl sm:text-2xl xl:text-3xl text-[#15161b] tracking-wide`}>{stat.value}</p>
+            <p className={`${tx.className} text-gray-400 text-[11px] sm:text-xs uppercase tracking-widest mt-1`}>{stat.label}</p>
           </div>
         ))}
       </div>
 
       {/* Main grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Recent Orders */}
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between">
+        <div className="xl:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className="px-5 sm:px-6 py-4 sm:py-5 border-b border-gray-100 flex items-center justify-between">
             <h3 className={`${tf.className} text-xl uppercase tracking-wide text-[#15161b]`}>Recent Orders</h3>
             <Link href="/admin/orders" className={`${tx.className} text-xs text-[#c25b5e] font-bold uppercase tracking-widest hover:text-[#15161b] transition-colors flex items-center gap-1`}>
               View All <ArrowUpRight size={12} />
             </Link>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[500px]">
+            <table className="w-full min-w-[460px]">
               <thead>
                 <tr className="border-b border-gray-100">
                   {["Customer", "Amount", "Tracking"].map((h) => (
-                    <th key={h} className={`${tx.className} text-left px-6 py-3 text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400`}>{h}</th>
+                    <th key={h} className={`${tx.className} text-left px-5 sm:px-6 py-3 text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 whitespace-nowrap`}>{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -121,13 +121,13 @@ export default function AdminDashboardClient() {
                   const stage = STAGE_STYLES[getOrderFulfillmentStage(order)];
                   return (
                   <tr key={order._id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
-                    <td className={`${tx.className} px-6 py-4 text-sm text-gray-600`}>
-                      {order.customerName || "Unknown"}
-                      <p className="text-[10px] text-gray-400">{order.customerEmail}</p>
+                    <td className={`${tx.className} px-5 sm:px-6 py-4 text-sm text-gray-600`}>
+                      <p className="font-medium text-[#15161b] truncate max-w-[180px] sm:max-w-[220px]">{order.customerName || "Unknown"}</p>
+                      <p className="text-[10px] text-gray-400 truncate max-w-[180px] sm:max-w-[220px]">{order.customerEmail}</p>
                     </td>
-                    <td className={`${tx.className} px-6 py-4 text-sm font-bold text-[#15161b]`}>₹{order.totalPrice?.toLocaleString("en-IN")}</td>
-                    <td className="px-6 py-4">
-                      <span className={`${tx.className} text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full ${stage.cls}`}>
+                    <td className={`${tx.className} px-5 sm:px-6 py-4 text-sm font-bold text-[#15161b] whitespace-nowrap`}>₹{order.totalPrice?.toLocaleString("en-IN")}</td>
+                    <td className="px-5 sm:px-6 py-4">
+                      <span className={`${tx.className} text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full whitespace-nowrap ${stage.cls}`}>
                         {stage.label}
                       </span>
                     </td>

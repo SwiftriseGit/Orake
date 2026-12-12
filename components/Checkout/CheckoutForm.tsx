@@ -288,7 +288,7 @@ export default function CheckoutForm({
   const showSavedAddresses = isAuthenticated && addresses.length > 0;
 
   return (
-    <div className="max-w-6xl mx-auto px-6 lg:px-20 py-12 md:py-20">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-14 xl:px-20 py-8 sm:py-12 md:py-16">
       {!meetsMinQty && (
         <div className="mb-8 bg-[#c25b5e]/10 border border-[#c25b5e]/30 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <p className={`${textFont.className} text-sm font-bold text-[#c25b5e]`}>
@@ -335,12 +335,12 @@ export default function CheckoutForm({
         </div>
       )}
 
-      <div className="flex flex-col lg:flex-row gap-12">
+      <div className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start">
         {/* Form Column */}
-        <div className="flex-1">
-          <form onSubmit={handleSubmit} className="space-y-8">
+        <div className="flex-1 min-w-0 w-full">
+          <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-8">
             {/* Shipping & Contact Details */}
-            <div className="bg-gray-50 p-6 md:p-8 rounded-[1.5rem] border border-gray-100">
+            <div className="bg-gray-50 p-5 sm:p-6 md:p-8 rounded-[1.5rem] border border-gray-100">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-4">
                 <div>
                   <h2 className={`${textFont.className} text-xl font-bold uppercase tracking-wide`}>
@@ -417,7 +417,7 @@ export default function CheckoutForm({
                       placeholder="Your full name"
                       value={shippingForm.fullName}
                       onChange={handleInputChange}
-                      className={`${textFont.className} w-full border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:outline-none transition-all rounded-xl`}
+                      className={`${textFont.className} w-full border border-gray-200 bg-white px-4 py-3 text-base sm:text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:outline-none transition-all rounded-xl`}
                     />
                   </div>
 
@@ -434,7 +434,7 @@ export default function CheckoutForm({
                         value={activeUser?.email || shippingForm.email}
                         onChange={handleInputChange}
                         readOnly={!!activeUser?.email}
-                        className={`${textFont.className} w-full border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:outline-none transition-all rounded-xl ${activeUser?.email ? "opacity-80 cursor-not-allowed" : ""}`}
+                        className={`${textFont.className} w-full border border-gray-200 bg-white px-4 py-3 text-base sm:text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:outline-none transition-all rounded-xl ${activeUser?.email ? "opacity-80 cursor-not-allowed" : ""}`}
                       />
                     </div>
                     <div>
@@ -448,7 +448,7 @@ export default function CheckoutForm({
                         placeholder="10-digit mobile number"
                         value={shippingForm.phone}
                         onChange={handleInputChange}
-                        className={`${textFont.className} w-full border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:outline-none transition-all rounded-xl`}
+                        className={`${textFont.className} w-full border border-gray-200 bg-white px-4 py-3 text-base sm:text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:outline-none transition-all rounded-xl`}
                       />
                     </div>
                   </div>
@@ -464,7 +464,7 @@ export default function CheckoutForm({
                       placeholder="House / Flat no., Street, Landmark"
                       value={shippingForm.street}
                       onChange={handleInputChange}
-                      className={`${textFont.className} w-full border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:outline-none transition-all rounded-xl`}
+                      className={`${textFont.className} w-full border border-gray-200 bg-white px-4 py-3 text-base sm:text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:outline-none transition-all rounded-xl`}
                     />
                   </div>
 
@@ -479,7 +479,7 @@ export default function CheckoutForm({
                         name="city"
                         value={shippingForm.city}
                         onChange={handleInputChange}
-                        className={`${textFont.className} w-full border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:outline-none transition-all rounded-xl`}
+                        className={`${textFont.className} w-full border border-gray-200 bg-white px-4 py-3 text-base sm:text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:outline-none transition-all rounded-xl`}
                       />
                     </div>
                     <div>
@@ -492,7 +492,7 @@ export default function CheckoutForm({
                         name="state"
                         value={shippingForm.state}
                         onChange={handleInputChange}
-                        className={`${textFont.className} w-full border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:outline-none transition-all rounded-xl`}
+                        className={`${textFont.className} w-full border border-gray-200 bg-white px-4 py-3 text-base sm:text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:outline-none transition-all rounded-xl`}
                       />
                     </div>
                   </div>
@@ -508,7 +508,7 @@ export default function CheckoutForm({
                         name="postalCode"
                         value={shippingForm.postalCode}
                         onChange={handleInputChange}
-                        className={`${textFont.className} w-full border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:outline-none transition-all rounded-xl`}
+                        className={`${textFont.className} w-full border border-gray-200 bg-white px-4 py-3 text-base sm:text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:outline-none transition-all rounded-xl`}
                       />
                     </div>
                     <div>
@@ -521,7 +521,7 @@ export default function CheckoutForm({
                         name="country"
                         value={shippingForm.country}
                         onChange={handleInputChange}
-                        className={`${textFont.className} w-full border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:outline-none transition-all rounded-xl`}
+                        className={`${textFont.className} w-full border border-gray-200 bg-white px-4 py-3 text-base sm:text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:outline-none transition-all rounded-xl`}
                       />
                     </div>
                   </div>
@@ -580,8 +580,8 @@ export default function CheckoutForm({
         </div>
 
         {/* Order Summary Column */}
-        <div className="lg:w-[400px] shrink-0">
-          <div className="bg-[#15161b] rounded-[2rem] p-8 text-white sticky top-28">
+        <div className="w-full lg:w-[380px] xl:w-[420px] shrink-0">
+          <div className="bg-[#15161b] rounded-[1.5rem] sm:rounded-[2rem] p-5 sm:p-8 text-white lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto modal-scroll">
             <h2 className={`${textFont.className} text-xl font-bold uppercase tracking-widest mb-6 border-b border-white/10 pb-4`}>
               Order Summary
             </h2>
@@ -591,8 +591,8 @@ export default function CheckoutForm({
               style={{ scrollbarWidth: "thin", scrollbarColor: "#c25b5e transparent" }}
             >
               {displayItems.map((item) => (
-                <div key={item.id} className="flex justify-between items-start text-sm">
-                  <div className="flex gap-3">
+                <div key={item.id} className="flex justify-between items-start gap-3 text-sm">
+                  <div className="flex gap-3 min-w-0">
                     <div className="w-12 h-12 bg-white/5 rounded-lg flex items-center justify-center p-1 shrink-0">
                       <img
                         src={typeof item.image === "string" ? item.image : (item.image as any)?.url || ""}
@@ -600,8 +600,8 @@ export default function CheckoutForm({
                         className="h-full object-contain drop-shadow-md"
                       />
                     </div>
-                    <div>
-                      <p className={`${textFont.className} font-bold`}>{item.name}</p>
+                    <div className="min-w-0">
+                      <p className={`${textFont.className} font-bold truncate`}>{item.name}</p>
                       <p className="text-gray-400 text-xs mt-0.5">Qty: {item.qty}</p>
                     </div>
                   </div>
@@ -664,7 +664,7 @@ export default function CheckoutForm({
           onClick={() => setIsAddressModalOpen(false)}
         >
           <div
-            className="bg-white rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-8"
+            className="bg-white rounded-2xl w-full max-w-xl max-h-[90dvh] overflow-y-auto modal-scroll shadow-2xl p-6 sm:p-8"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-6">
@@ -674,7 +674,8 @@ export default function CheckoutForm({
               <button
                 type="button"
                 onClick={() => setIsAddressModalOpen(false)}
-                className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400 hover:text-[#15161b] transition-colors"
+                aria-label="Close address dialog"
+                className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400 hover:text-[#15161b] transition-colors"
               >
                 <X size={16} />
               </button>
@@ -691,7 +692,7 @@ export default function CheckoutForm({
                   name="fullName"
                   value={shippingForm.fullName}
                   onChange={handleInputChange}
-                  className={`${textFont.className} w-full border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl`}
+                  className={`${textFont.className} w-full border border-gray-200 bg-gray-50 px-4 py-3 text-base sm:text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl`}
                 />
               </div>
 
@@ -706,7 +707,7 @@ export default function CheckoutForm({
                     name="email"
                     value={shippingForm.email}
                     onChange={handleInputChange}
-                    className={`${textFont.className} w-full border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl`}
+                    className={`${textFont.className} w-full border border-gray-200 bg-gray-50 px-4 py-3 text-base sm:text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl`}
                   />
                 </div>
                 <div>
@@ -719,7 +720,7 @@ export default function CheckoutForm({
                     name="phone"
                     value={shippingForm.phone}
                     onChange={handleInputChange}
-                    className={`${textFont.className} w-full border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl`}
+                    className={`${textFont.className} w-full border border-gray-200 bg-gray-50 px-4 py-3 text-base sm:text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl`}
                   />
                 </div>
               </div>
@@ -734,7 +735,7 @@ export default function CheckoutForm({
                   name="street"
                   value={shippingForm.street}
                   onChange={handleInputChange}
-                  className={`${textFont.className} w-full border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl`}
+                  className={`${textFont.className} w-full border border-gray-200 bg-gray-50 px-4 py-3 text-base sm:text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl`}
                 />
               </div>
 
@@ -749,7 +750,7 @@ export default function CheckoutForm({
                     name="city"
                     value={shippingForm.city}
                     onChange={handleInputChange}
-                    className={`${textFont.className} w-full border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl`}
+                    className={`${textFont.className} w-full border border-gray-200 bg-gray-50 px-4 py-3 text-base sm:text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl`}
                   />
                 </div>
                 <div>
@@ -762,7 +763,7 @@ export default function CheckoutForm({
                     name="state"
                     value={shippingForm.state}
                     onChange={handleInputChange}
-                    className={`${textFont.className} w-full border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl`}
+                    className={`${textFont.className} w-full border border-gray-200 bg-gray-50 px-4 py-3 text-base sm:text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl`}
                   />
                 </div>
               </div>
@@ -778,7 +779,7 @@ export default function CheckoutForm({
                     name="postalCode"
                     value={shippingForm.postalCode}
                     onChange={handleInputChange}
-                    className={`${textFont.className} w-full border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl`}
+                    className={`${textFont.className} w-full border border-gray-200 bg-gray-50 px-4 py-3 text-base sm:text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl`}
                   />
                 </div>
                 <div>
@@ -791,7 +792,7 @@ export default function CheckoutForm({
                     name="country"
                     value={shippingForm.country}
                     onChange={handleInputChange}
-                    className={`${textFont.className} w-full border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl`}
+                    className={`${textFont.className} w-full border border-gray-200 bg-gray-50 px-4 py-3 text-base sm:text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl`}
                   />
                 </div>
               </div>

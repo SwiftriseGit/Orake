@@ -13,13 +13,13 @@ export default function ContactSection() {
       <ContactHero />
 
       {/* ━━━ Contact Form + Info ━━━ */}
-      <section className="relative bg-white py-16 md:py-24 px-6 sm:px-12 lg:px-20 overflow-hidden">
-        <div className={`absolute top-0 left-0 right-0 text-center ${titleFont.className} uppercase text-[#15161b] opacity-[0.02] leading-none pointer-events-none select-none whitespace-nowrap text-[8rem] sm:text-[12rem] md:text-[16rem]`}>
+      <section className="relative bg-white py-12 sm:py-16 md:py-24 px-4 sm:px-8 lg:px-14 xl:px-20 overflow-hidden">
+        <div className={`absolute top-0 left-0 right-0 text-center ${titleFont.className} uppercase text-[#15161b] opacity-[0.02] leading-none pointer-events-none select-none whitespace-nowrap text-[clamp(4.5rem,18vw,16rem)]`}>
           ORAKE
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-10 lg:gap-16 items-start">
+        <div className="relative z-10 max-w-[1440px] mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_350px] xl:grid-cols-[minmax(0,1fr)_380px] gap-8 lg:gap-12 xl:gap-16 items-start">
 
             <motion.div
               initial={{ opacity: 0, x: -50 }}

@@ -53,7 +53,7 @@ export default function CollectionsSection({
       {/* Subtle decorative radial glow behind featured lineup */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-32 left-1/2 -translate-x-1/2 w-[560px] h-[320px] rounded-full bg-[radial-gradient(ellipse,rgba(194,91,94,0.08)_0%,transparent_70%)]"
+        className="pointer-events-none absolute top-32 left-1/2 -translate-x-1/2 w-[min(90vw,560px)] h-[320px] rounded-full bg-[radial-gradient(ellipse,rgba(194,91,94,0.08)_0%,transparent_70%)]"
       />
 
       <div className="relative max-w-[1200px] mx-auto">
@@ -63,12 +63,12 @@ export default function CollectionsSection({
           whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
           viewport={{ once: false, margin: "-100px" }}
           transition={{ duration: 0.8, ease: "easeOut" }}
-          className="mb-12 text-center flex flex-col items-center"
+          className="mb-10 sm:mb-12 text-center flex flex-col items-center"
         >
           <div className="bg-black text-white px-4 py-1 rounded-full text-xs font-bold tracking-[0.3em] uppercase mb-4 shadow-[0_0_15px_rgba(0,0,0,0.5)]">
             Fresh Drops
           </div>
-          <h2 className={`${headingFont.className} text-5xl md:text-7xl lg:text-8xl font-black uppercase tracking-tight text-transparent bg-clip-text bg-black`}>
+          <h2 className={`${headingFont.className} text-[clamp(2.35rem,6.5vw,5.5rem)] font-black uppercase tracking-tight leading-[0.95] text-transparent bg-clip-text bg-black`}>
             OUR COLLECTIONS
           </h2>
           <motion.p
@@ -145,10 +145,10 @@ export default function CollectionsSection({
         {/* 3+ Featured Products — Sleek Horizontal Scroll Track */}
         {count >= 3 && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-4 px-1">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-1">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#f4f4f5] border border-black/5">
                 <span className="w-2 h-2 rounded-full bg-[#c25b5e]" />
-                <span className={`${bodyFont.className} text-[11px] font-bold uppercase tracking-[0.2em] text-[#15161b]`}>
+                <span className={`${bodyFont.className} text-[11px] font-bold uppercase tracking-[0.16em] sm:tracking-[0.2em] text-[#15161b]`}>
                   {count} Featured Releases
                 </span>
               </div>

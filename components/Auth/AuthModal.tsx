@@ -54,13 +54,14 @@ export default function AuthModal() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="relative z-10 w-full max-w-[480px] max-h-[88vh] bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col"
+            className="relative z-10 w-full max-w-[480px] max-h-[90dvh] bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col"
           >
             {/* Close button */}
             <div className="absolute top-3 right-3 z-50">
               <button
                 onClick={closeAuthModal}
-                className="text-gray-400 hover:text-gray-800 hover:bg-gray-100 p-1.5 rounded-full transition-colors"
+                aria-label="Close modal"
+                className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-gray-800 hover:bg-gray-100 rounded-full transition-colors"
               >
                 <X size={20} />
               </button>

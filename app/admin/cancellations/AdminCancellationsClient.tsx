@@ -267,7 +267,7 @@ export default function AdminCancellationsClient({
   };
 
   return (
-    <div className="flex flex-col h-full gap-4">
+    <div className="flex flex-col lg:h-full gap-4">
       <div className="shrink-0 space-y-3">
         <div>
           <h1 className={`${tf.className} text-2xl md:text-3xl uppercase tracking-wide text-[#15161b]`}>
@@ -278,8 +278,8 @@ export default function AdminCancellationsClient({
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative max-w-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="relative w-full sm:w-72 lg:w-80 shrink-0">
             <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
@@ -298,7 +298,7 @@ export default function AdminCancellationsClient({
             )}
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 flex-1">
             {FILTER_TABS.map((tab) => (
               <button
                 key={tab.key}
@@ -319,11 +319,11 @@ export default function AdminCancellationsClient({
       </div>
 
       <div
-        className={`flex-1 min-h-0 bg-white rounded-2xl border border-gray-100 shadow-sm flex flex-col overflow-hidden transition-opacity ${
+        className={`lg:flex-1 lg:min-h-0 bg-white rounded-2xl border border-gray-100 shadow-sm flex flex-col overflow-hidden transition-opacity ${
           isFetching ? "opacity-70" : "opacity-100"
         }`}
       >
-        <div className="flex-1 overflow-y-auto overflow-x-auto">
+        <div className="overflow-x-auto lg:flex-1 lg:overflow-y-auto">
           {orders.length === 0 ? (
             <div className="flex items-center justify-center h-40">
               <p className={`${tx.className} text-sm text-gray-400`}>
@@ -333,7 +333,7 @@ export default function AdminCancellationsClient({
           ) : (
             <table className="w-full min-w-[700px]">
               <thead className="sticky top-0 z-10">
-                <tr className="bg-gray-50/90 backdrop-blur-sm border-b border-gray-100">
+                <tr className="bg-gray-50 border-b border-gray-100">
                   {["Order #", "Customer", "Amount", "Cancel Status", "Refund Status", "Requested", ""].map(
                     (h) => (
                       <th
@@ -361,14 +361,14 @@ export default function AdminCancellationsClient({
                         </span>
                       </td>
                       <td className="px-5 py-3">
-                        <p className={`${tx.className} text-sm font-semibold text-[#15161b]`}>
+                        <p className={`${tx.className} text-sm font-semibold text-[#15161b] truncate max-w-[160px] xl:max-w-[240px]`}>
                           {order.customerName || "Unknown"}
                         </p>
-                        <p className={`${tx.className} text-[11px] text-gray-400`}>
+                        <p className={`${tx.className} text-[11px] text-gray-400 truncate max-w-[160px] xl:max-w-[240px]`}>
                           {order.customerEmail}
                         </p>
                       </td>
-                      <td className={`${tx.className} px-5 py-3 text-sm font-bold text-[#15161b]`}>
+                      <td className={`${tx.className} px-5 py-3 text-sm font-bold text-[#15161b] whitespace-nowrap`}>
                         ₹{order.totalPrice?.toLocaleString("en-IN")}
                       </td>
                       <td className="px-5 py-3">
@@ -424,10 +424,10 @@ export default function AdminCancellationsClient({
           onClick={() => setViewOrder(null)}
         >
           <div
-            className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl"
+            className="bg-white rounded-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto modal-scroll shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 bg-white px-6 py-4 border-b border-gray-100 flex items-center justify-between z-10">
+            <div className="sticky top-0 bg-white px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between z-10">
               <div>
                 <h3 className={`${tf.className} text-xl uppercase tracking-wide text-[#15161b]`}>
                   Cancellation Review
@@ -444,9 +444,9 @@ export default function AdminCancellationsClient({
               </button>
             </div>
 
-            <div className="p-6 space-y-5">
+            <div className="p-5 sm:p-6 space-y-5">
               {/* Customer & Payment Metadata */}
-              <div className="grid grid-cols-2 gap-4 bg-gray-50 rounded-2xl p-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 rounded-2xl p-4">
                 <div>
                   <p className={`${tx.className} text-[10px] text-gray-400 uppercase tracking-widest mb-1`}>
                     Customer
@@ -522,7 +522,7 @@ export default function AdminCancellationsClient({
                     <Clock size={14} /> Razorpay Refund Initiated
                   </div>
                   {viewOrder.refundResult?.id && (
-                    <p className={`${tx.className} text-xs font-mono text-blue-900`}>
+                    <p className={`${tx.className} text-xs font-mono text-blue-900 break-all`}>
                       Refund ID: {viewOrder.refundResult.id}
                     </p>
                   )}
@@ -538,12 +538,12 @@ export default function AdminCancellationsClient({
                     <CheckCircle2 size={14} /> Refund Completed
                   </div>
                   {viewOrder.refundResult?.id && (
-                    <p className={`${tx.className} text-xs font-mono text-emerald-900`}>
+                    <p className={`${tx.className} text-xs font-mono text-emerald-900 break-all`}>
                       Refund ID: {viewOrder.refundResult.id}
                     </p>
                   )}
                   {viewOrder.refundResult?.arn && (
-                    <p className={`${tx.className} text-xs font-mono text-emerald-800`}>
+                    <p className={`${tx.className} text-xs font-mono text-emerald-800 break-all`}>
                       Bank Ref (ARN/RRN): {viewOrder.refundResult.arn}
                     </p>
                   )}
@@ -588,7 +588,7 @@ export default function AdminCancellationsClient({
                         placeholder="e.g. Order has already been handed over to our courier partner."
                         className={`${tx.className} w-full bg-white border border-red-200 rounded-xl p-3 text-xs text-[#15161b] focus:outline-none focus:border-[#c25b5e]`}
                       />
-                      <div className="flex gap-2">
+                      <div className="flex flex-col sm:flex-row gap-2">
                         <button
                           type="button"
                           disabled={rejectMutation.isPending || !rejectionReason.trim()}
@@ -627,7 +627,7 @@ export default function AdminCancellationsClient({
                         placeholder="e.g. UTR / Razorpay Dashboard Refund ID"
                         className={`${tx.className} w-full bg-white border border-emerald-200 rounded-xl px-3 py-2.5 text-xs text-[#15161b] focus:outline-none focus:border-emerald-500`}
                       />
-                      <div className="flex gap-2">
+                      <div className="flex flex-col sm:flex-row gap-2">
                         <button
                           type="button"
                           disabled={manualRefundMutation.isPending}

@@ -85,8 +85,8 @@ export default function WishlistList({ initialItems, isLoggedIn = false }: Wishl
 
   if (guestLoading) {
     return (
-      <div className="px-6 sm:px-12 lg:px-20 py-12 md:py-20">
-        <div className="max-w-6xl mx-auto">
+      <div className="px-4 sm:px-8 lg:px-14 xl:px-20 py-10 md:py-16">
+        <div className="max-w-[1440px] mx-auto">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {[1, 2, 3, 4].map(i => (
               <div key={i} className="animate-pulse bg-gray-100 rounded-[1.5rem] h-80" />
@@ -98,13 +98,13 @@ export default function WishlistList({ initialItems, isLoggedIn = false }: Wishl
   }
 
   return (
-    <div className="px-6 sm:px-12 lg:px-20 py-12 md:py-20">
-      <div className="max-w-6xl mx-auto">
+    <div className="px-4 sm:px-8 lg:px-14 xl:px-20 py-10 md:py-16">
+      <div className="max-w-[1440px] mx-auto">
         {/* Top bar */}
         {items.length > 0 && (
-          <div className="flex items-center justify-between mb-10 pb-6 border-b border-gray-200">
-            <p className={`${textFont.className} text-gray-400 text-sm tracking-widest uppercase`}>{items.length} Products</p>
-            <Link href="/products" className={`${textFont.className} inline-flex items-center gap-2 text-[#c25b5e] hover:text-[#15161b] text-sm font-bold uppercase tracking-widest transition-colors`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-8 sm:mb-10 pb-5 sm:pb-6 border-b border-gray-200">
+            <p className={`${textFont.className} text-gray-400 text-xs sm:text-sm tracking-widest uppercase`}>{items.length} Products</p>
+            <Link href="/products" className={`${textFont.className} inline-flex items-center gap-2 text-[#c25b5e] hover:text-[#15161b] text-xs sm:text-sm font-bold uppercase tracking-widest transition-colors`}>
               Continue Shopping <ArrowRight size={16} />
             </Link>
           </div>

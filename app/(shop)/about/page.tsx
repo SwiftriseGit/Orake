@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
 	return (
-		<div className="min-h-screen bg-[#15161b] overflow-hidden">
+		<div className="min-h-dvh bg-[#15161b] overflow-x-clip">
 			<main>
 				<Hero />
 				<AboutUs />

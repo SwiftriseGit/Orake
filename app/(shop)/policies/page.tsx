@@ -132,13 +132,13 @@ export default function PoliciesPage() {
       </div>
 
       {/* Quick Nav */}
-      <div className="sticky top-16 md:top-20 z-30 bg-white/90 backdrop-blur-md border-b border-gray-100">
-        <div className="max-w-5xl mx-auto px-6 sm:px-12 lg:px-20 py-4 flex flex-wrap gap-2 md:gap-3 justify-center">
+      <div className="sticky top-16 lg:top-20 z-30 bg-white/95 backdrop-blur-md border-b border-gray-100">
+        <div className="max-w-5xl mx-auto px-4 sm:px-8 lg:px-14 py-3 sm:py-4 flex items-center gap-2 md:gap-3 overflow-x-auto sm:flex-wrap sm:justify-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {policies.map(p => (
             <a
               key={p.id}
               href={`#${p.id}`}
-              className={`${textFont.className} px-4 py-2 rounded-full text-xs md:text-sm font-bold uppercase tracking-widest border-2 border-gray-200 text-gray-500 hover:border-[#15161b] hover:text-[#15161b] hover:bg-gray-50 transition-all`}
+              className={`${textFont.className} shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs md:text-sm font-bold uppercase tracking-widest border-2 border-gray-200 text-gray-500 hover:border-[#15161b] hover:text-[#15161b] hover:bg-gray-50 transition-all`}
             >
               {p.title}
             </a>
@@ -147,29 +147,29 @@ export default function PoliciesPage() {
       </div>
 
       {/* Content */}
-      <div className="max-w-4xl mx-auto px-6 sm:px-12 lg:px-20 py-16 md:py-24 space-y-20 md:space-y-28">
+      <div className="max-w-4xl mx-auto px-4 sm:px-8 lg:px-14 py-12 md:py-20 space-y-16 md:space-y-24">
         {policies.map((policy, pIdx) => (
-          <section key={policy.id} id={policy.id} className="scroll-mt-32">
+          <section key={policy.id} id={policy.id} className="scroll-mt-36 lg:scroll-mt-40">
             {/* Section Header */}
-            <div className="flex items-center gap-4 mb-10 pb-6 border-b-2 border-gray-100">
-              <div className="w-14 h-14 rounded-2xl bg-gray-50 flex items-center justify-center text-2xl border border-gray-100 shrink-0">
+            <div className="flex items-center gap-4 mb-8 sm:mb-10 pb-5 sm:pb-6 border-b-2 border-gray-100">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gray-50 flex items-center justify-center text-xl sm:text-2xl border border-gray-100 shrink-0">
                 {policy.icon}
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className={`${textFont.className} text-[#c25b5e] text-xs font-bold uppercase tracking-[0.3em] block mb-1`}>
                   Section {pIdx + 1}
                 </span>
-                <h2 className={`${titleFont.className} text-3xl md:text-4xl uppercase tracking-wide text-[#15161b]`}>
+                <h2 className={`${titleFont.className} text-2xl sm:text-3xl md:text-4xl uppercase tracking-wide text-[#15161b]`}>
                   {policy.title}
                 </h2>
               </div>
             </div>
 
             {/* Subsections */}
-            <div className="space-y-8">
+            <div className="space-y-6 sm:space-y-8">
               {policy.sections.map((section, sIdx) => (
                 <div key={sIdx} className="group">
-                  <div className="flex gap-4">
+                  <div className="flex gap-3 sm:gap-4">
                     <div className="flex flex-col items-center shrink-0">
                       <div className={`${textFont.className} w-8 h-8 rounded-full bg-gray-100 group-hover:bg-[#c25b5e] group-hover:text-white flex items-center justify-center text-xs font-bold text-gray-400 transition-colors`}>
                         {sIdx + 1}
@@ -178,11 +178,11 @@ export default function PoliciesPage() {
                         <div className="w-px flex-1 bg-gray-100 mt-2" />
                       )}
                     </div>
-                    <div className="pb-8">
-                      <h3 className={`${textFont.className} text-xl font-bold text-[#15161b] uppercase tracking-wide mb-2 group-hover:text-[#c25b5e] transition-colors`}>
+                    <div className="pb-6 sm:pb-8 flex-1 min-w-0">
+                      <h3 className={`${textFont.className} text-lg sm:text-xl font-bold text-[#15161b] uppercase tracking-wide mb-2 group-hover:text-[#c25b5e] transition-colors`}>
                         {section.heading}
                       </h3>
-                      <p className={`${textFont.className} text-gray-500 text-[1.05rem] leading-relaxed font-light`}>
+                      <p className={`${textFont.className} text-gray-500 text-base sm:text-[1.05rem] leading-relaxed font-light break-words`}>
                         {section.content}
                       </p>
                     </div>
@@ -198,7 +198,7 @@ export default function PoliciesPage() {
           <p className={`${textFont.className} text-gray-400 text-lg mb-2`}>
             Still have questions?
           </p>
-          <Link href="/contact" className={`${textFont.className} inline-flex items-center gap-3 bg-[#15161b] hover:bg-[#c25b5e] text-white px-8 py-4 rounded-full text-lg font-bold uppercase tracking-wider transition-all duration-300 hover:shadow-[0_10px_30px_rgba(194,91,94,0.3)] active:scale-[0.98]`}>
+          <Link href="/contact" className={`${textFont.className} inline-flex items-center gap-3 bg-[#15161b] hover:bg-[#c25b5e] text-white px-7 sm:px-8 py-3.5 sm:py-4 rounded-full text-base sm:text-lg font-bold uppercase tracking-wider transition-all duration-300 hover:shadow-[0_10px_30px_rgba(194,91,94,0.3)] active:scale-[0.98]`}>
             Contact Us →
           </Link>
         </div>

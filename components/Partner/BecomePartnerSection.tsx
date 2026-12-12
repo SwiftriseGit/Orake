@@ -56,14 +56,14 @@ export default function BecomePartnerSection() {
   return (
     <>
       {/* ━━━ Content Grid Section ━━━ */}
-      <section className="relative bg-white py-16 md:py-24 px-6 sm:px-12 lg:px-20 overflow-hidden">
+      <section className="relative bg-white py-12 sm:py-16 md:py-24 px-4 sm:px-8 lg:px-14 xl:px-20 overflow-x-clip">
         {/* Giant Watermark Background */}
-        <div className={`absolute top-0 left-0 right-0 text-center ${titleFont.className} uppercase text-[#15161b] opacity-[0.02] leading-none pointer-events-none select-none whitespace-nowrap text-[8rem] sm:text-[12rem] md:text-[16rem]`}>
+        <div className={`absolute top-0 left-0 right-0 text-center ${titleFont.className} uppercase text-[#15161b] opacity-[0.02] leading-none pointer-events-none select-none whitespace-nowrap text-[clamp(3.75rem,15vw,16rem)]`}>
           PARTNERS
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-start">
+        <div className="relative z-10 max-w-[1440px] mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 xl:gap-20 items-start">
             
             {/* ── Left Side: Typography & Value Props ── */}
             <motion.div
@@ -71,7 +71,7 @@ export default function BecomePartnerSection() {
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.8, ease: "easeOut" }}
-              className="flex flex-col lg:sticky lg:top-28"
+              className="flex flex-col lg:sticky lg:top-24"
             >
               <h2 className={`${titleFont.className} text-4xl sm:text-5xl lg:text-6xl uppercase leading-none tracking-wide text-[#15161b] mb-6`}>
                 Premium Quality.<br />
@@ -142,9 +142,9 @@ export default function BecomePartnerSection() {
             >
               <form
                 onSubmit={handleSubmit(onSubmit)}
-                className="bg-[#fafafa] border border-gray-100 rounded-3xl p-8 sm:p-10 shadow-sm relative overflow-hidden"
+                className="bg-[#fafafa] border border-gray-100 rounded-3xl p-5 sm:p-8 xl:p-10 shadow-sm relative overflow-hidden"
               >
-                <h3 className={`${titleFont.className} text-3xl sm:text-4xl uppercase tracking-wide text-[#15161b] mb-2 relative z-10`}>
+                <h3 className={`${titleFont.className} text-2xl sm:text-4xl uppercase tracking-wide text-[#15161b] mb-2 relative z-10`}>
                   Become A Partner
                 </h3>
                 <p className={`${textFont.className} text-gray-400 text-sm mb-8 relative z-10`}>
@@ -153,7 +153,7 @@ export default function BecomePartnerSection() {
 
                 <div className="space-y-6 relative z-10">
                   {/* Row 1: Full Name & Company Name */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-5 sm:gap-6">
                     <div>
                       <label className={`${textFont.className} block text-sm font-semibold uppercase tracking-wider text-gray-500 mb-2`}>
                         Full Name <span className="text-[#de3e4f]">*</span>
@@ -191,7 +191,7 @@ export default function BecomePartnerSection() {
                   </div>
 
                   {/* Row 2: Work Email & Phone Number */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-5 sm:gap-6">
                     <div>
                       <label className={`${textFont.className} block text-sm font-semibold uppercase tracking-wider text-gray-500 mb-2`}>
                         Work Email <span className="text-[#de3e4f]">*</span>
@@ -229,7 +229,7 @@ export default function BecomePartnerSection() {
                   </div>
 
                   {/* Row 3: Partnership Type & City */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-5 sm:gap-6">
                     <div>
                       <label className={`${textFont.className} block text-sm font-semibold uppercase tracking-wider text-gray-500 mb-2`}>
                         Partnership Type <span className="text-[#de3e4f]">*</span>

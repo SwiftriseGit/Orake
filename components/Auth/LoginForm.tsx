@@ -84,7 +84,7 @@ export default function LoginForm() {
                   {...register("email")}
                   type="email"
                   placeholder="Your mail"
-                  className={`${textFont.className} w-full border-2 border-gray-200 bg-gray-50 pl-10 sm:pl-12 pr-4 py-2.5 sm:py-3 text-sm sm:text-base font-medium text-[#15161b] placeholder-gray-400 focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-lg sm:rounded-xl`}
+                  className={`${textFont.className} w-full border-2 border-gray-200 bg-gray-50 pl-10 sm:pl-12 pr-4 py-2.5 sm:py-3 text-base font-medium text-[#15161b] placeholder-gray-400 focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-lg sm:rounded-xl`}
                 />
               </div>
               {errors.email && <p className={`${textFont.className} text-red-500 text-xs mt-1.5 pl-1`}>{errors.email.message}</p>}

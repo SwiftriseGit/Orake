@@ -48,9 +48,11 @@ async function ProductDetailsContent({ params }: { params: Promise<{ slug: strin
     return (
         <>
             {/* Product Top Section */}
-            <div className="max-w-7xl mx-auto px-6 sm:px-12 lg:px-20 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 mb-20">
+            <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-14 xl:px-20 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 xl:gap-20 mb-14 md:mb-20 items-start">
                 {/* LEFT: Image Gallery */}
-                <ProductGallery galleryImages={galleryImages} productName={product.name} />
+                <div className="w-full max-w-[560px] mx-auto lg:max-w-none">
+                    <ProductGallery galleryImages={galleryImages} productName={product.name} />
+                </div>
 
                 {/* RIGHT: Product Info */}
                 <ProductInfo product={product} relatedProduct={relatedProduct} initialIsWishlisted={isWishlisted} isLoggedIn={isLoggedIn} />
@@ -64,8 +66,8 @@ async function ProductDetailsContent({ params }: { params: Promise<{ slug: strin
 
 export default function ProductDetailsPage({ params }: { params: Promise<{ slug: string }> }) {
     return (
-        <main className="bg-[#fafafa] min-h-screen pt-24 pb-20 selection:bg-[#c25b5e] selection:text-white">
-            <div className="max-w-7xl mx-auto px-6 sm:px-12 lg:px-20 mb-8 mt-2">
+        <main className="bg-[#fafafa] min-h-dvh pt-20 sm:pt-24 pb-16 sm:pb-20 selection:bg-[#c25b5e] selection:text-white">
+            <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-14 xl:px-20 mb-6 sm:mb-8 mt-2">
                 <Link href="/products" className={`${bodyFont.className} inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-gray-400 hover:text-[#c25b5e] transition-colors`}>
                     <ArrowLeft size={16} strokeWidth={2.5} />
                     Back to Products

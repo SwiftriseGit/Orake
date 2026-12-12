@@ -2,7 +2,7 @@ import { titleFont, textFont } from "@/lib/fonts";
 
 export default function CartHero({ itemCount }: { itemCount: number }) {
   return (
-    <div className="relative bg-gradient-to-b from-[#15161b] via-[#1a1b22] to-[#15161b] pt-24 pb-10 sm:pt-32 sm:pb-14 md:pt-40 md:pb-20 px-4 sm:px-6 text-center overflow-hidden">
+    <div className="relative bg-gradient-to-b from-[#15161b] via-[#1a1b22] to-[#15161b] pt-24 pb-10 sm:pt-28 sm:pb-12 md:pt-32 md:pb-16 px-4 sm:px-6 text-center overflow-hidden">
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute w-64 h-64 sm:w-96 sm:h-96 bg-[#c25b5e]/10 rounded-full blur-[120px] -top-20 -right-20" />
       </div>

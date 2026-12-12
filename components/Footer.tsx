@@ -14,8 +14,8 @@ export default function Footer() {
   return (
     <footer className="relative bg-[#c25b5e] text-white pt-10 overflow-hidden flex flex-col justify-between">
       {/* Decorative SVG background ( wave) */}
-      <div className="absolute left-0 right-0 bottom-0 pointer-events-none z-10 opacity-99 h-[80rem] sm:inset-0 sm:h-auto">
-        <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMax slice" className="w-full h-full min-h-[720px] sm:min-h-0">
+      <div className="absolute inset-0 pointer-events-none z-10 opacity-99 overflow-hidden">
+        <svg viewBox="0 0 1200 600" preserveAspectRatio="none" className="w-full h-full">
           <defs>
             <linearGradient id="fg" x1="0" x2="1">
               <stop offset="0%" stopColor="#b93d41" stopOpacity="0.68" />
@@ -40,20 +40,20 @@ export default function Footer() {
       </div>
 
       {/* Top Main Container */}
-      <div className="w-full max-w-[1400px] mx-auto px-6 sm:px-16 lg:px-28 flex flex-col lg:flex-row justify-between items-center lg:items-start gap-12 lg:gap-8 pb-6">
+      <div className="w-full max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-16 xl:px-24 flex flex-col lg:flex-row justify-between items-center lg:items-start gap-10 lg:gap-10 pb-6">
 
         {/* CTA Block + Logo */}
-        <div className="flex flex-col gap-6 w-full lg:w-1/2 z-20">
+        <div className="flex flex-col gap-5 sm:gap-6 w-full lg:w-1/2 z-20 items-center lg:items-start">
           {/* Logo */}
-          <div className="mb-2">
+          <div className="mb-1 sm:mb-2 flex justify-center lg:justify-start">
             <Image src="/orake-white-logo.svg" alt="Orake" width={140} height={50} className="opacity-90" />
           </div>
 
 
-          <h3 className={`${titleFont.className} text-[clamp(2.5rem,5vw,4rem)] uppercase leading-[0.9] tracking-wider text-center lg:text-left`}>
+          <h3 className={`${titleFont.className} text-[clamp(2rem,4.5vw,3.75rem)] uppercase leading-[0.95] tracking-wider text-center lg:text-left`}>
             Thirsty for <br /> <span className="text-[#15161b]">more details?</span>
           </h3>
-          <p className={`${textFont.className} text-lg lg:text-xl font-medium tracking-wide text-white/80 max-w-sm text-center lg:text-left mx-auto lg:mx-0`}>
+          <p className={`${textFont.className} text-base sm:text-lg xl:text-xl font-medium tracking-wide text-white/80 max-w-sm text-center lg:text-left mx-auto lg:mx-0`}>
             Reach out to our team for partnerships, orders, or just to talk flavors!
           </p>
 
@@ -64,7 +64,7 @@ export default function Footer() {
         <div className="w-full lg:w-1/2 z-20 flex flex-col">
 
 
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-8 lg:gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 lg:gap-6">
 
             <div className="flex flex-col gap-3">
               <p className={`${titleFont.className} text-lg tracking-widest text-[#15161b] uppercase mb-2`}>Product</p>
@@ -85,7 +85,7 @@ export default function Footer() {
               <Link href="/contact" className={`${textFont.className} text-base hover:translate-x-2 transition-transform`}>Contact</Link>
             </div>
 
-            <div className="flex flex-col gap-3 col-span-2 md:col-span-1">
+            <div className="flex flex-col gap-3 col-span-2 sm:col-span-1">
               <p className={`${titleFont.className} text-lg tracking-widest text-[#15161b] uppercase mb-2`}>Legal</p>
               <a href="/policies#terms" className={`${textFont.className} text-base hover:translate-x-2 transition-transform`}>Terms of Service</a>
               <a href="/policies#refund" className={`${textFont.className} text-base hover:translate-x-2 transition-transform`}>Refund Policy</a>
@@ -99,14 +99,14 @@ export default function Footer() {
 
 
       {/* Divider row: email left, socials right */}
-      <div className="w-full max-w-[1400px] mx-auto px-6 sm:px-16 lg:px-28 flex flex-col sm:flex-row justify-between items-center gap-6 sm:gap-4 z-20 py-4">
-        <div>
-          <a href="mailto:contact@drinkorake.com" target="_blank" rel="noopener noreferrer" className="group flex items-center gap-4 w-fit">
-            <span className={`${titleFont.className} text-xl lg:text-2xl tracking-widest uppercase pb-1 border-b-2 border-white/40 group-hover:border-white transition-colors`}>
+      <div className="w-full max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-16 xl:px-24 flex flex-col sm:flex-row justify-between items-center gap-6 sm:gap-4 z-20 py-4">
+        <div className="max-w-full">
+          <a href="mailto:contact@drinkorake.com" target="_blank" rel="noopener noreferrer" className="group flex items-center justify-center gap-3 sm:gap-4 max-w-full">
+            <span className={`${titleFont.className} text-base sm:text-xl xl:text-2xl tracking-[0.12em] sm:tracking-widest uppercase pb-1 border-b-2 border-white/40 group-hover:border-white transition-colors break-all sm:break-normal`}>
               contact@drinkorake.com
             </span>
-            <div className="w-10 h-10 rounded-full bg-white text-[#c25b5e] flex items-center justify-center transform group-hover:scale-110 group-hover:rotate-12 transition-transform shadow-md">
-              <MoveUpRight size={20} className="stroke-[3px]" />
+            <div className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-white text-[#c25b5e] flex items-center justify-center transform group-hover:scale-110 group-hover:rotate-12 transition-transform shadow-md">
+              <MoveUpRight size={18} className="stroke-[3px]" />
             </div>
           </a>
         </div>
@@ -125,7 +125,7 @@ export default function Footer() {
       </div>
 
       {/* Bottom Copyright */}
-      <div className="w-full max-w-[1400px] mx-auto px-6 sm:px-16 lg:px-28 pt-6 pb-8 flex flex-col md:flex-row justify-between items-center gap-4 z-20 text-center md:text-left">
+      <div className="w-full max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-16 xl:px-24 pt-6 pb-8 flex flex-col md:flex-row justify-between items-center gap-4 z-20 text-center md:text-left">
         <p className={`${textFont.className} text-sm text-white/80 font-medium tracking-wide`}>
           © 2026 Lakshson{"(OPC)"} Pvt. Ltd. ALL RIGHTS RESERVED.
         </p>

@@ -39,16 +39,16 @@ export default function FaqAccordion() {
             className={`cursor-pointer rounded-2xl overflow-hidden transition-all duration-300 border ${isOpen ? "bg-[#de3e4f] text-white border-[#de3e4f] shadow-xl shadow-red-600/20" : "bg-white text-[#15161b] border-gray-200 shadow-sm hover:shadow-md"
               }`}
           >
-            <div className="px-6 sm:px-8 py-5 sm:py-6 flex items-center justify-between">
-              <h4 className={`${textFont.className} text-xl sm:text-2xl font-medium tracking-wide ${isOpen ? "text-white" : "text-[#15161b]"}`}>
+            <div className="px-5 sm:px-8 py-4 sm:py-6 flex items-center justify-between gap-4">
+              <h4 className={`${textFont.className} text-lg sm:text-2xl font-medium tracking-wide flex-1 min-w-0 ${isOpen ? "text-white" : "text-[#15161b]"}`}>
                 {faq.q}
               </h4>
-              <span className={`text-3xl transition-transform duration-300 leading-none ${isOpen ? "rotate-180" : ""}`}>
+              <span className={`text-2xl sm:text-3xl shrink-0 transition-transform duration-300 leading-none ${isOpen ? "rotate-180" : ""}`}>
                 {isOpen ? "−" : "+"}
               </span>
             </div>
-            <div className={`overflow-hidden transition-all duration-300 px-6 sm:px-8 ${isOpen ? "max-h-[300px] pb-6 sm:pb-8 opacity-100" : "max-h-0 opacity-0"}`}>
-              <p className={isOpen ? "text-white/95 text-lg leading-relaxed font-light" : "text-gray-500 text-lg leading-relaxed font-light"}>
+            <div className={`overflow-hidden transition-all duration-300 px-5 sm:px-8 ${isOpen ? "max-h-[600px] pb-6 sm:pb-8 opacity-100" : "max-h-0 opacity-0"}`}>
+              <p className={isOpen ? "text-white/95 text-base sm:text-lg leading-relaxed font-light" : "text-gray-500 text-base sm:text-lg leading-relaxed font-light"}>
                 {faq.a}
               </p>
             </div>

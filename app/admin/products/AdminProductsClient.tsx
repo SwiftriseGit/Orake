@@ -477,7 +477,7 @@ export default function AdminProductsClient({
   const isBusy = isFetching || saveMutation.isPending || deleteMutation.isPending;
 
   return (
-    <div className="flex flex-col h-full gap-4">
+    <div className="flex flex-col lg:h-full gap-4">
       {/* HEADER */}
       <div className="shrink-0 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -491,7 +491,7 @@ export default function AdminProductsClient({
             <Plus size={14} /> Add Product
           </button>
         </div>
-        <div className="relative max-w-sm">
+        <div className="relative w-full max-w-sm">
           <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text"
@@ -509,8 +509,8 @@ export default function AdminProductsClient({
       </div>
 
       {/* TABLE */}
-      <div className={`flex-1 min-h-0 bg-white rounded-2xl border border-gray-100 shadow-sm flex flex-col overflow-hidden transition-opacity ${isFetching ? "opacity-70" : "opacity-100"}`}>
-        <div className="flex-1 overflow-y-auto overflow-x-auto">
+      <div className={`lg:flex-1 lg:min-h-0 bg-white rounded-2xl border border-gray-100 shadow-sm flex flex-col overflow-hidden transition-opacity ${isFetching ? "opacity-70" : "opacity-100"}`}>
+        <div className="overflow-x-auto lg:flex-1 lg:overflow-y-auto">
           {products.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full py-16 gap-3">
               <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-2">
@@ -533,7 +533,7 @@ export default function AdminProductsClient({
           ) : (
             <table className="w-full min-w-[580px]">
               <thead className="sticky top-0 z-10">
-                <tr className="bg-gray-50/90 backdrop-blur-sm border-b border-gray-100">
+                <tr className="bg-gray-50 border-b border-gray-100">
                   {["Product", "Price", "Stock", "Size", "Reviews", "Actions"].map((h) => (
                     <th key={h} className={`${tx.className} text-left px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400 whitespace-nowrap`}>
                       {h}
@@ -550,7 +550,7 @@ export default function AdminProductsClient({
                           <img src={p.image?.url || ""} alt={p.name} className="h-[130%] w-auto object-contain" />
                         </div>
                         <div className="min-w-0">
-                          <p className={`${tx.className} text-xs md:text-sm font-bold text-[#15161b] uppercase tracking-wide truncate max-w-[140px]`}>{p.name}</p>
+                          <p className={`${tx.className} text-xs md:text-sm font-bold text-[#15161b] uppercase tracking-wide truncate max-w-[140px] sm:max-w-[200px] xl:max-w-[280px]`}>{p.name}</p>
                           {p.isFeatured && (
                             <span className={`${tx.className} inline-block mt-0.5 text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-[#dbba53] text-[#15161b]`}>
                               Featured
@@ -559,7 +559,7 @@ export default function AdminProductsClient({
                         </div>
                       </div>
                     </td>
-                    <td className="px-5 py-3">
+                    <td className="px-5 py-3 whitespace-nowrap">
                       <p className={`${tx.className} text-sm font-bold text-[#15161b]`}>₹{p.price}</p>
                       {p.oldPrice && p.oldPrice > p.price ? (
                         <div className="flex items-center gap-1.5">
@@ -575,7 +575,7 @@ export default function AdminProductsClient({
                         {p.stock}
                       </span>
                     </td>
-                    <td className={`${tx.className} px-5 py-3 text-xs text-gray-500 uppercase tracking-wider`}>{p.size}</td>
+                    <td className={`${tx.className} px-5 py-3 text-xs text-gray-500 uppercase tracking-wider whitespace-nowrap`}>{p.size}</td>
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-1">
                         <Star size={11} className="text-yellow-400 fill-yellow-400" />
@@ -611,17 +611,17 @@ export default function AdminProductsClient({
       {/* ADD/EDIT MODAL */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={handleCloseModal}>
-          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[85vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="sticky top-0 bg-white px-6 py-4 border-b border-gray-100 flex items-center justify-between z-10">
+          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto modal-scroll shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 bg-white px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between z-10">
               <h3 className={`${tf.className} text-xl uppercase tracking-wide text-[#15161b]`}>{editProduct ? "Edit Product" : "Add Product"}</h3>
               <button onClick={handleCloseModal} className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400 hover:text-[#15161b]">
                 <X size={16} />
               </button>
             </div>
-            <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit(onSubmit)} className="p-5 sm:p-6 space-y-4">
               {/* Basic Fields */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="col-span-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="sm:col-span-2">
                   <label className={`${tx.className} block text-[10px] font-semibold uppercase tracking-[0.2em] text-gray-400 mb-1.5`}>Product Name *</label>
                   <input
                     type="text"
@@ -630,7 +630,7 @@ export default function AdminProductsClient({
                     className={`${tx.className} w-full border-2 border-gray-200 bg-gray-50 px-4 py-2.5 text-sm placeholder-gray-400 focus:border-[#c25b5e] focus:bg-white focus:outline-none rounded-xl`}
                   />
                 </div>
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className={`${tx.className} block text-[10px] font-semibold uppercase tracking-[0.2em] text-gray-400 mb-1.5`}>Product Image *</label>
                   <div className="relative border-2 border-dashed border-gray-200 bg-gray-50 rounded-xl overflow-hidden group hover:bg-gray-100 transition-colors">
                     <input type="file" accept="image/*" onChange={handleMainImageSelect} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
@@ -672,7 +672,7 @@ export default function AdminProductsClient({
                   </div>
                 </div>
 
-                <div className="col-span-2">
+                <div className="sm:col-span-2">
                   <label className={`${tx.className} block text-[10px] font-semibold uppercase tracking-[0.2em] text-gray-400 mb-1.5`}>
                     Sub Images (Max 5)
                   </label>
@@ -689,7 +689,7 @@ export default function AdminProductsClient({
                           type="button"
                           onClick={() => handleRemoveSubImage(img.localId)}
                           title="Remove sub-image"
-                          className="absolute top-1 right-1 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="absolute top-1 right-1 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity shadow-sm"
                         >
                           <X size={12} />
                         </button>
@@ -717,7 +717,7 @@ export default function AdminProductsClient({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className={`${tx.className} block text-[10px] font-semibold uppercase tracking-[0.2em] text-gray-400 mb-1.5`}>Size *</label>
                   <input
@@ -750,7 +750,7 @@ export default function AdminProductsClient({
                     className={`${tx.className} w-full border-2 border-gray-200 bg-gray-50 px-4 py-2.5 text-sm placeholder-gray-400 focus:border-[#c25b5e] focus:bg-white focus:outline-none rounded-xl`}
                   />
                 </div>
-                <div className="col-span-2 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 flex items-center justify-between">
+                <div className="sm:col-span-2 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className={`${tx.className} text-[10px] font-semibold uppercase tracking-[0.18em] text-gray-400`}>
                       Calculated Discounted Price (Logged-in)

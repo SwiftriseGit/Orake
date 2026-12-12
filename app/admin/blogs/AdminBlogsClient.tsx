@@ -587,7 +587,7 @@ export default function AdminBlogsClient({
   const isSubmitting = saveMutation.isPending || isUploadingCover;
 
   return (
-    <div className="flex flex-col h-full gap-4">
+    <div className="flex flex-col lg:h-full gap-4">
       <div className="shrink-0 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
@@ -609,8 +609,8 @@ export default function AdminBlogsClient({
           </button>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative max-w-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="relative w-full sm:w-72 lg:w-80 shrink-0">
             <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
@@ -630,7 +630,7 @@ export default function AdminBlogsClient({
             )}
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 flex-1">
             {STATUS_TABS.map((tab) => (
               <button
                 key={tab.key}
@@ -651,11 +651,11 @@ export default function AdminBlogsClient({
 
       {/* Table */}
       <div
-        className={`flex-1 min-h-0 bg-white rounded-2xl border border-gray-100 shadow-sm flex flex-col overflow-hidden transition-opacity ${
+        className={`lg:flex-1 lg:min-h-0 bg-white rounded-2xl border border-gray-100 shadow-sm flex flex-col overflow-hidden transition-opacity ${
           isFetching ? "opacity-70" : "opacity-100"
         }`}
       >
-        <div className="flex-1 overflow-y-auto overflow-x-auto">
+        <div className="overflow-x-auto lg:flex-1 lg:overflow-y-auto">
           {blogs.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-48 gap-2">
               <FileText size={28} className="text-gray-300" />
@@ -666,7 +666,7 @@ export default function AdminBlogsClient({
           ) : (
             <table className="w-full min-w-[720px]">
               <thead className="sticky top-0 z-10">
-                <tr className="bg-gray-50/90 backdrop-blur-sm border-b border-gray-100">
+                <tr className="bg-gray-50 border-b border-gray-100">
                   {["Article", "Tag", "Author", "Status", "Published", ""].map((h) => (
                     <th
                       key={h}
@@ -680,7 +680,7 @@ export default function AdminBlogsClient({
               <tbody className="divide-y divide-gray-50">
                 {blogs.map((blog) => (
                   <tr key={blog._id} className="hover:bg-gray-50/60 transition-colors">
-                    <td className="px-5 py-3.5 max-w-[320px]">
+                    <td className="px-5 py-3.5 max-w-[240px] lg:max-w-[320px]">
                       <div className="flex items-center gap-3.5">
                         <div className="w-14 h-11 rounded-xl overflow-hidden bg-gray-100 shrink-0 border border-gray-200">
                           <img
@@ -784,22 +784,22 @@ export default function AdminBlogsClient({
           onClick={closeModal}
         >
           <div
-            className="bg-white rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto shadow-2xl"
+            className="bg-white rounded-2xl w-full max-w-3xl max-h-[90dvh] overflow-y-auto modal-scroll shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 bg-white px-6 py-4 border-b border-gray-100 flex items-center justify-between z-20">
-              <div>
+            <div className="sticky top-0 bg-white px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between gap-3 z-20">
+              <div className="min-w-0">
                 <h3 className={`${tf.className} text-xl uppercase tracking-wide text-[#15161b]`}>
                   {editBlog ? "Edit Blog Post" : "Write New Blog Post"}
                 </h3>
-                <p className={`${tx.className} text-[11px] text-gray-400 font-mono mt-0.5`}>
+                <p className={`${tx.className} text-[11px] text-gray-400 font-mono mt-0.5 truncate`}>
                   /blog/{formState.slug || "your-article-slug"}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={closeModal}
-                className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400 hover:text-[#15161b]"
+                className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400 hover:text-[#15161b] shrink-0"
               >
                 <X size={16} />
               </button>
@@ -810,7 +810,7 @@ export default function AdminBlogsClient({
                 e.preventDefault();
                 saveMutation.mutate(formState);
               }}
-              className="p-6 space-y-5"
+              className="p-5 sm:p-6 space-y-5"
             >
               {/* Cover Image */}
               <div>
@@ -934,7 +934,7 @@ export default function AdminBlogsClient({
               </div>
 
               {/* Meta Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div>
                   <label className={`${tx.className} block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5`}>
                     Tag / Category *
@@ -1142,18 +1142,18 @@ export default function AdminBlogsClient({
                   </span>
                 </label>
 
-                <div className="flex gap-3">
+                <div className="flex flex-wrap gap-3">
                   <button
                     type="button"
                     onClick={closeModal}
-                    className={`${tx.className} px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest border border-gray-200 text-gray-500 hover:bg-gray-50`}
+                    className={`${tx.className} flex-1 sm:flex-none px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest border border-gray-200 text-gray-500 hover:bg-gray-50`}
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className={`${tx.className} px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest bg-[#15161b] hover:bg-[#c25b5e] text-white transition-colors disabled:opacity-50 flex items-center gap-2`}
+                    className={`${tx.className} flex-1 sm:flex-none px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest bg-[#15161b] hover:bg-[#c25b5e] text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2`}
                   >
                     {isSubmitting && <Loader2 size={14} className="animate-spin" />}
                     {isUploadingCover
@@ -1178,7 +1178,7 @@ export default function AdminBlogsClient({
           onClick={() => setDeleteTarget(null)}
         >
           <div
-            className="bg-white rounded-2xl w-full max-w-md shadow-2xl p-6 text-center space-y-4"
+            className="bg-white rounded-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto modal-scroll shadow-2xl p-6 text-center space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
@@ -1187,7 +1187,7 @@ export default function AdminBlogsClient({
             <h3 className={`${tf.className} text-xl uppercase tracking-wide text-[#15161b]`}>
               Delete Blog Post?
             </h3>
-            <p className={`${tx.className} text-xs sm:text-sm text-gray-500`}>
+            <p className={`${tx.className} text-xs sm:text-sm text-gray-500 break-words`}>
               This will permanently remove <strong>{deleteTarget.title}</strong> from your store blog.
             </p>
             <div className="flex gap-3 pt-2">

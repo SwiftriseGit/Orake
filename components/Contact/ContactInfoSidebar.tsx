@@ -5,7 +5,7 @@ export default function ContactInfoSidebar() {
   return (
     <div className="space-y-6">
       {/* Details Card */}
-      <div className="bg-[#15161b] rounded-3xl p-8 sm:p-10 text-white relative overflow-hidden">
+      <div className="bg-[#15161b] rounded-3xl p-6 sm:p-8 lg:p-10 text-white relative overflow-hidden">
         <div className="absolute -right-20 -bottom-20 w-64 h-64 bg-[#de3e4f] rounded-full blur-[80px] opacity-15" />
         <div className="absolute -left-10 -top-10 w-40 h-40 bg-[#dbba53] rounded-full blur-[60px] opacity-10" />
 
@@ -26,7 +26,7 @@ export default function ContactInfoSidebar() {
             rel="noopener noreferrer" 
             className="group block"
           >
-            <p className={`${textFont.className} text-white/60 text-sm pl-[3.25rem] leading-relaxed group-hover:text-white transition-colors`}>
+            <p className={`${textFont.className} text-white/60 text-sm pl-0 sm:pl-[3.25rem] leading-relaxed group-hover:text-white transition-colors`}>
               T plot, S.R.I, H.No.-011<br />
               Railway Station Rd<br />
               Bargarh, Odisha 768028, India
@@ -44,9 +44,9 @@ export default function ContactInfoSidebar() {
             </div>
             <h4 className={`${textFont.className} font-bold text-base uppercase tracking-wider`}>Direct Line</h4>
           </div>
-          <div className="pl-[3.25rem] space-y-1">
-            <p className={`${textFont.className} text-lg font-medium tracking-wide`}>+91 63709 99393</p>
-            <p className={`${textFont.className} text-sm text-white/60`}>contact@drinkorake.com</p>
+          <div className="pl-0 sm:pl-[3.25rem] space-y-1">
+            <p className={`${textFont.className} text-base sm:text-lg font-medium tracking-wide`}>+91 63709 99393</p>
+            <p className={`${textFont.className} text-sm text-white/60 break-all`}>contact@drinkorake.com</p>
           </div>
         </div>
 
@@ -60,7 +60,7 @@ export default function ContactInfoSidebar() {
             </div>
             <h4 className={`${textFont.className} font-bold text-base uppercase tracking-wider`}>Hours</h4>
           </div>
-          <div className="pl-[3.25rem] space-y-0.5">
+          <div className="pl-0 sm:pl-[3.25rem] space-y-0.5">
             <p className={`${textFont.className} text-sm text-white/60`}>Mon – Fri: 10:00 AM – 4:00 PM IST</p>
             <p className={`${textFont.className} text-sm text-white/60`}>Sat: 10:00 AM – 1:00 PM IST</p>
           </div>

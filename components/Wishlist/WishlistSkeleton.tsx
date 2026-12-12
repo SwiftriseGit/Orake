@@ -4,19 +4,19 @@ export default function WishlistSkeleton() {
   return (
     <div className="min-h-screen bg-white">
       {/* Hero Skeleton */}
-      <div className="relative bg-gradient-to-b from-[#15161b] via-[#1a1b22] to-[#15161b] pt-32 pb-16 md:pt-40 md:pb-20 px-6 text-center overflow-hidden animate-pulse">
+      <div className="relative bg-gradient-to-b from-[#15161b] via-[#1a1b22] to-[#15161b] pt-24 pb-10 sm:pt-28 sm:pb-12 md:pt-32 md:pb-16 px-4 sm:px-6 text-center overflow-hidden animate-pulse">
         <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute w-96 h-96 bg-[#de3e4f]/10 rounded-full blur-[120px] -top-20 -left-20" />
+          <div className="absolute w-64 h-64 sm:w-96 sm:h-96 bg-[#de3e4f]/10 rounded-full blur-[120px] -top-20 -left-20" />
         </div>
         <div className="relative z-10 flex flex-col items-center">
-          <div className="h-6 w-32 bg-gray-700 rounded-full mb-6"></div>
-          <div className="h-16 md:h-20 w-64 bg-gray-700 rounded-lg"></div>
+          <div className="h-6 w-32 bg-gray-700 rounded-full mb-4 sm:mb-6"></div>
+          <div className="h-10 sm:h-14 md:h-20 w-52 sm:w-64 bg-gray-700 rounded-lg"></div>
         </div>
       </div>
 
       {/* List Skeleton */}
-      <div className="px-6 sm:px-12 lg:px-20 py-12 md:py-20 animate-pulse">
-        <div className="max-w-6xl mx-auto">
+      <div className="px-4 sm:px-8 lg:px-14 xl:px-20 py-10 md:py-16 animate-pulse">
+        <div className="max-w-[1440px] mx-auto">
           {/* Top bar */}
           <div className="flex items-center justify-between mb-10 pb-6 border-b border-gray-200">
             <div className="h-4 w-24 bg-gray-200 rounded"></div>

@@ -90,11 +90,11 @@ export default function Navbar({ initialIsAuthenticated = false }: { initialIsAu
         }`}
     >
       {/* ✅ FIXED CONTAINER */}
-      <div className="w-full max-w-[1550px] mx-auto px-4 sm:px-8 lg:px-12 xl:px-16">
-                <div className="flex h-16 items-center justify-between lg:h-20">
+      <div className="w-full max-w-[1550px] mx-auto px-4 sm:px-8 lg:px-8 xl:px-14 2xl:px-16">
+                <div className="flex h-16 items-center justify-between gap-2 lg:h-20">
 
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-3 shrink-0">
             <div className="flex h-9 sm:h-10 items-center">
               <Image
                 src="/orake-white-logo.svg"
@@ -111,7 +111,7 @@ export default function Navbar({ initialIsAuthenticated = false }: { initialIsAu
           </Link>
 
           {/* ✅ DESKTOP NAV (FIXED BREAKPOINT) */}
-          <div className="hidden flex-1 items-center justify-center lg:flex lg:gap-4 xl:gap-6 lg:mx-4 xl:mx-6">
+          <div className="hidden flex-1 min-w-0 items-center justify-center lg:flex lg:gap-2 xl:gap-6 lg:mx-3 xl:mx-6">
             {navLinks.map((link) => {
               const isActive =
                 pathname === link.path ||
@@ -122,7 +122,7 @@ export default function Navbar({ initialIsAuthenticated = false }: { initialIsAu
                   key={link.path}
                   href={link.path}
                   onClick={handleNavClick}
-                  className={`group relative px-2 py-2 text-[12px] lg:text-[13px] xl:text-[14px] font-bold uppercase tracking-[0.16em] transition-colors duration-300
+                  className={`group relative whitespace-nowrap px-1.5 xl:px-2 py-2 text-[12px] lg:text-[12px] xl:text-[13px] 2xl:text-[14px] font-bold uppercase tracking-[0.1em] xl:tracking-[0.16em] transition-colors duration-300
                     ${scrolled
                       ? "text-[#f6efe2] hover:text-[#d4a64a]"
                       : "text-[#f6efe2] hover:text-[#f2c56f]"
@@ -142,9 +142,9 @@ export default function Navbar({ initialIsAuthenticated = false }: { initialIsAu
           </div>
 
           {/* Icons + Hamburger */}
-          <div className="flex items-center gap-4 lg:gap-6 lg:ml-2 xl:ml-8">
+          <div className="flex items-center gap-3 sm:gap-4 lg:gap-4 xl:gap-6 lg:ml-2 xl:ml-6 shrink-0">
             {/* ✅ ICONS FIXED */}
-            <div className="flex items-center gap-4 lg:gap-5 text-[#f6efe2]">
+            <div className="flex items-center gap-3 sm:gap-4 lg:gap-4 xl:gap-5 text-[#f6efe2]">
               <Link href="/wishlist" className="relative hover:scale-110 transition-all group">
                 <Heart className="h-5 w-5 lg:h-6 lg:w-6" strokeWidth={2} />
                 {wishlistCount > 0 && (
@@ -174,7 +174,7 @@ export default function Navbar({ initialIsAuthenticated = false }: { initialIsAu
                   <LogIn className="h-5 w-5 sm:hidden hover:scale-110 transition-transform" strokeWidth={2} />
 
                   {/* Desktop: Full Button */}
-                  <div className={`hidden sm:flex items-center gap-2 px-4 py-1.5 rounded-full border-2 border-[#f2c56f] text-[12px] lg:text-[13px] font-bold uppercase tracking-wider transition-all duration-300 ${scrolled
+                  <div className={`hidden sm:flex items-center gap-2 whitespace-nowrap px-3.5 xl:px-4 py-1.5 rounded-full border-2 border-[#f2c56f] text-[12px] xl:text-[13px] font-bold uppercase tracking-wider transition-all duration-300 ${scrolled
                       ? "text-[#f6efe2] hover:bg-[#f2c56f] hover:text-[#15161b]"
                       : "text-[#f6efe2] hover:bg-[#f2c56f] hover:text-[#15161b]"
                     }`}>
@@ -188,12 +188,13 @@ export default function Navbar({ initialIsAuthenticated = false }: { initialIsAu
             {/* ✅ BETTER HAMBURGER */}
             <button
               onClick={() => setMenuOpen(!menuOpen)}
-              className="flex items-center justify-center rounded-lg text-white bg-white/10 p-2 backdrop-blur-md hover:bg-[#de3e4f] transition-all duration-300 lg:hidden"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              className="flex h-11 w-11 items-center justify-center rounded-lg text-white bg-white/10 backdrop-blur-md hover:bg-[#de3e4f] transition-all duration-300 lg:hidden"
             >
               {menuOpen ? (
-                <X className="h-8 w-8 " strokeWidth={2.2} />
+                <X className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.2} />
               ) : (
-                <Menu className="h-8 w-8 " strokeWidth={2.2} />
+                <Menu className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.2} />
               )}
             </button>
           </div>
@@ -210,10 +211,11 @@ export default function Navbar({ initialIsAuthenticated = false }: { initialIsAu
 
       {/* ✅ MOBILE SIDEBAR FIXED */}
       <div
-        className={`fixed right-0 top-0 z-50 h-full w-[85%] max-w-sm bg-[#15161b] border-l border-white/10 transition-all duration-300 ${menuOpen ? "translate-x-0" : "translate-x-full"
+        aria-hidden={!menuOpen}
+        className={`fixed right-0 top-0 z-50 h-dvh w-[85%] max-w-sm bg-[#15161b] border-l border-white/10 transition-all duration-300 ${menuOpen ? "translate-x-0 visible" : "translate-x-full invisible pointer-events-none"
           }`}
       >
-        <div className="flex h-full flex-col p-6">
+        <div className="flex h-full flex-col p-6 overflow-y-auto modal-scroll">
 
           {/* Header */}
           <div className="flex items-center justify-between pb-6 border-b border-[#de3e4f]/30">

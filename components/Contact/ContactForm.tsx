@@ -46,8 +46,8 @@ export default function ContactForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="bg-[#fafafa] border border-gray-100 rounded-3xl p-8 sm:p-10 shadow-sm">
-      <h3 className={`${titleFont.className} text-3xl sm:text-4xl uppercase tracking-wide text-[#15161b] mb-2`}>
+    <form onSubmit={handleSubmit(onSubmit)} className="bg-[#fafafa] border border-gray-100 rounded-3xl p-5 sm:p-8 lg:p-10 shadow-sm">
+      <h3 className={`${titleFont.className} text-2xl sm:text-4xl uppercase tracking-wide text-[#15161b] mb-2`}>
         Send a Message
       </h3>
       <p className={`${textFont.className} text-gray-400 text-sm mb-8`}>

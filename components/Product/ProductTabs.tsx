@@ -17,7 +17,7 @@ function NutritionFactsSection({ compact = false }: { compact?: boolean }) {
   ];
 
   return (
-    <div className={`${compact ? "pt-6 border-t border-gray-100" : ""} w-full max-w-xl`}>
+    <div className={`${compact ? "pt-6 border-t border-gray-100" : ""} w-full max-w-2xl`}>
       <h3 className={`${headingFont.className} text-xl sm:text-2xl text-[#15161b] uppercase tracking-wide mb-3 sm:mb-4`}>
         Nutrition Facts
       </h3>
@@ -60,11 +60,11 @@ export default function ProductTabs({ product, reviews }: ProductTabsProps) {
   const numReviews = displayReviews.length;
 
   return (
-    <div className="max-w-7xl mx-auto px-6 sm:px-12 lg:px-20 mb-24 relative mt-10">
-      <div className="flex items-center gap-6 sm:gap-8 border-b border-gray-100 mb-10 overflow-x-auto overflow-y-hidden md:overflow-visible [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-14 xl:px-20 mb-20 sm:mb-24 relative mt-8 sm:mt-10">
+      <div className="flex items-center gap-5 sm:gap-8 border-b border-gray-100 mb-8 sm:mb-10 overflow-x-auto overflow-y-hidden md:overflow-visible [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         <button
           onClick={() => setActiveTab("description")}
-          className={`${headingFont.className} text-xl sm:text-2xl uppercase tracking-wider pb-4 transition-colors relative whitespace-nowrap ${activeTab === "description" ? "text-[#15161b]" : "text-gray-400 hover:text-[#15161b]"}`}
+          className={`${headingFont.className} shrink-0 text-lg sm:text-2xl uppercase tracking-wider pb-4 transition-colors relative whitespace-nowrap ${activeTab === "description" ? "text-[#15161b]" : "text-gray-400 hover:text-[#15161b]"}`}
         >
           Description
           {activeTab === "description" && (
@@ -73,7 +73,7 @@ export default function ProductTabs({ product, reviews }: ProductTabsProps) {
         </button>
         <button
           onClick={() => setActiveTab("nutrition")}
-          className={`${headingFont.className} text-xl sm:text-2xl uppercase tracking-wider pb-4 transition-colors relative whitespace-nowrap ${activeTab === "nutrition" ? "text-[#15161b]" : "text-gray-400 hover:text-[#15161b]"}`}
+          className={`${headingFont.className} shrink-0 text-lg sm:text-2xl uppercase tracking-wider pb-4 transition-colors relative whitespace-nowrap ${activeTab === "nutrition" ? "text-[#15161b]" : "text-gray-400 hover:text-[#15161b]"}`}
         >
           Nutrition Facts
           {activeTab === "nutrition" && (
@@ -82,7 +82,7 @@ export default function ProductTabs({ product, reviews }: ProductTabsProps) {
         </button>
         <button
           onClick={() => setActiveTab("reviews")}
-          className={`${headingFont.className} text-xl sm:text-2xl uppercase tracking-wider pb-4 transition-colors relative whitespace-nowrap ${activeTab === "reviews" ? "text-[#15161b]" : "text-gray-400 hover:text-[#15161b]"}`}
+          className={`${headingFont.className} shrink-0 pr-2 text-lg sm:text-2xl uppercase tracking-wider pb-4 transition-colors relative whitespace-nowrap ${activeTab === "reviews" ? "text-[#15161b]" : "text-gray-400 hover:text-[#15161b]"}`}
         >
           Customer Reviews
           {activeTab === "reviews" && (
@@ -127,7 +127,7 @@ export default function ProductTabs({ product, reviews }: ProductTabsProps) {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="grid grid-cols-1 md:grid-cols-3 gap-12 lg:gap-20"
+              className="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-14 xl:gap-20"
             >
               {/* Summary */}
               <div className="col-span-1">
@@ -161,24 +161,24 @@ export default function ProductTabs({ product, reviews }: ProductTabsProps) {
 
                 <button
                   onClick={() => setIsModalOpen(true)}
-                  className={`${bodyFont.className} flex items-center justify-center gap-3 w-full h-[60px] bg-[#15161b] hover:bg-[#c25b5e] text-white text-sm font-bold uppercase tracking-widest whitespace-nowrap rounded-full transition-all shadow-[0_10px_20px_rgba(0,0,0,0.1)] hover:shadow-[0_15px_30px_rgba(194,91,94,0.3)] hover:-translate-y-1 active:translate-y-0`}
+                  className={`${bodyFont.className} flex items-center justify-center gap-3 w-full h-[56px] sm:h-[60px] px-6 bg-[#15161b] hover:bg-[#c25b5e] text-white text-sm font-bold uppercase tracking-widest whitespace-nowrap rounded-full transition-all shadow-[0_10px_20px_rgba(0,0,0,0.1)] hover:shadow-[0_15px_30px_rgba(194,91,94,0.3)] hover:-translate-y-1 active:translate-y-0`}
                 >
                   Write a Review
                 </button>
               </div>
 
               {/* Review List */}
-              <div className="col-span-1 md:col-span-2">
+              <div className="col-span-1 lg:col-span-2">
                 {displayReviews.length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6 items-start">
                     {displayReviews.map((review: any) => {
                       const reviewerName = review.userID?.name || review.name || "Anonymous";
                       const initial = reviewerName.charAt(0).toUpperCase();
 
                       return (
-                        <div key={review._id} className="bg-white p-6 sm:p-8 rounded-[24px] border border-gray-100 shadow-sm hover:shadow-md transition-shadow h-full">
-                          <div className="flex justify-between items-start mb-6">
-                            <div>
+                        <div key={review._id} className="bg-white p-5 sm:p-7 rounded-[24px] border border-gray-100 shadow-sm hover:shadow-md transition-shadow h-full min-w-0">
+                          <div className="flex justify-between items-start gap-2 mb-5 sm:mb-6">
+                            <div className="min-w-0 flex-1">
                               <div className="flex text-[#dbba53] gap-1 mb-3">
                                 {[...Array(5)].map((_, i) => (
                                   <svg key={i} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className={`w-4 h-4 sm:w-5 sm:h-5 drop-shadow-sm ${i < review.rating ? "text-[#dbba53]" : "text-gray-200"}`}>
@@ -186,18 +186,18 @@ export default function ProductTabs({ product, reviews }: ProductTabsProps) {
                                   </svg>
                                 ))}
                               </div>
-                              <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-500 border border-gray-100 shadow-inner">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-10 h-10 shrink-0 rounded-full bg-gray-50 flex items-center justify-center text-gray-500 border border-gray-100 shadow-inner">
                                   <span className={`${headingFont.className} text-lg`}>{initial}</span>
                                 </div>
-                                <span className={`${bodyFont.className} font-bold text-[#15161b] uppercase text-sm tracking-wide`}>{reviewerName}</span>
+                                <span className={`${bodyFont.className} font-bold text-[#15161b] uppercase text-sm tracking-wide truncate`}>{reviewerName}</span>
                               </div>
                             </div>
-                            <span className={`${bodyFont.className} text-[11px] font-bold tracking-widest text-gray-400 mt-1`}>
+                            <span className={`${bodyFont.className} text-[11px] font-bold tracking-widest text-gray-400 mt-1 shrink-0`}>
                               {new Date(review.createdAt).toLocaleDateString()}
                             </span>
                           </div>
-                          <p className={`${bodyFont.className} text-[15px] text-gray-500 leading-relaxed`}>{review.text}</p>
+                          <p className={`${bodyFont.className} text-[15px] text-gray-500 leading-relaxed break-words`}>{review.text}</p>
                         </div>
                       );
                     })}

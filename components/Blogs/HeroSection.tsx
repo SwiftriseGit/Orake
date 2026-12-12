@@ -6,7 +6,7 @@ import { titleFont, textFont } from "@/lib/fonts";
 
 export default function HeroSection() {
   return (
-    <section className="relative w-full pt-28 pb-16 md:pt-36 md:pb-24 overflow-hidden bg-[#15161b]">
+    <section className="relative w-full min-h-[360px] sm:min-h-[420px] lg:min-h-[460px] flex flex-col justify-center pt-24 pb-12 sm:pt-32 sm:pb-16 lg:pt-36 lg:pb-20 overflow-hidden bg-[#15161b]">
       <div className="absolute inset-0 z-0">
         <motion.img
           src="/orake-blog-banner.png"
@@ -21,14 +21,14 @@ export default function HeroSection() {
         <div className="absolute inset-0 bg-gradient-to-t from-[#15161b]/60 md:from-[#15161b] via-transparent md:via-[#15161b]/10 to-transparent" />
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-12 lg:px-20">
-        <h1 className={`${titleFont.className} text-white text-[clamp(4rem,10vw,8rem)] uppercase leading-[0.9] tracking-wide max-w-4xl mb-6`}>
+      <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-14 xl:px-20">
+        <h1 className={`${titleFont.className} text-white text-[clamp(2.75rem,8.5vw,7rem)] uppercase leading-[0.9] tracking-wide max-w-4xl mb-5 sm:mb-6`}>
           THE
           <br />
           <span className="text-[#de3e4f]">CULTURE.</span>
         </h1>
 
-        <p className={`${textFont.className} text-xl sm:text-2xl text-gray-300 font-light max-w-2xl border-l-4 border-[#de3e4f] pl-4`}>
+        <p className={`${textFont.className} text-base sm:text-xl md:text-2xl text-gray-300 font-light max-w-2xl border-l-4 border-[#de3e4f] pl-4`}>
           Dive into the lifestyle. The latest drops, creator interviews, and everything fueling the next generation.
         </p>
       </div>

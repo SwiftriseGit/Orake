@@ -301,9 +301,9 @@ export default function TrackOrderClient() {
   const windowExpired = activeOrder && nowMs !== null ? !isWithinCancellationWindow(activeOrder, nowMs) : false;
 
   return (
-    <div className="max-w-4xl mx-auto px-6 lg:px-12 py-12 md:py-16 space-y-8">
+    <div className="max-w-4xl mx-auto px-4 sm:px-8 lg:px-12 py-8 sm:py-12 md:py-16 space-y-6 sm:space-y-8">
       {/* Verified Lookup Form */}
-      <div className="bg-gray-50 border border-gray-100 rounded-3xl p-6 sm:p-8 shadow-sm space-y-5">
+      <div className="bg-gray-50 border border-gray-100 rounded-3xl p-5 sm:p-8 shadow-sm space-y-5">
         <div>
           <h2 className={`${titleFont.className} text-2xl uppercase tracking-wide text-[#15161b]`}>
             Find &amp; Verify Your Order
@@ -328,7 +328,7 @@ export default function TrackOrderClient() {
                   setOrderInput(e.target.value);
                   setOtpStepOpen(false);
                 }}
-                className={`${textFont.className} w-full bg-white border border-gray-200 px-4 py-3 rounded-xl text-sm font-mono font-semibold text-[#15161b] placeholder-gray-400 focus:border-[#c25b5e] focus:outline-none`}
+                className={`${textFont.className} w-full bg-white border border-gray-200 px-4 py-3 rounded-xl text-base sm:text-sm font-mono font-semibold text-[#15161b] placeholder-gray-400 focus:border-[#c25b5e] focus:outline-none`}
               />
             </div>
             <div>
@@ -344,7 +344,7 @@ export default function TrackOrderClient() {
                   setContactInput(e.target.value);
                   setOtpStepOpen(false);
                 }}
-                className={`${textFont.className} w-full bg-white border border-gray-200 px-4 py-3 rounded-xl text-sm font-medium text-[#15161b] placeholder-gray-400 focus:border-[#c25b5e] focus:outline-none`}
+                className={`${textFont.className} w-full bg-white border border-gray-200 px-4 py-3 rounded-xl text-base sm:text-sm font-medium text-[#15161b] placeholder-gray-400 focus:border-[#c25b5e] focus:outline-none`}
               />
             </div>
           </div>
@@ -352,7 +352,7 @@ export default function TrackOrderClient() {
           <button
             type="submit"
             disabled={otpSending}
-            className={`${textFont.className} inline-flex items-center justify-center gap-2 bg-[#15161b] hover:bg-[#c25b5e] text-white px-7 py-3.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-colors disabled:opacity-50`}
+            className={`${textFont.className} w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#15161b] hover:bg-[#c25b5e] text-white px-7 py-3.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-colors disabled:opacity-50`}
           >
             {otpSending ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
             {otpSending ? "Sending Code…" : otpStepOpen ? "Resend OTP" : "Send Verification OTP"}
@@ -360,11 +360,11 @@ export default function TrackOrderClient() {
         </form>
 
         {otpStepOpen && (
-          <form onSubmit={handleVerifyOtp} className="bg-white border border-gray-200 rounded-2xl p-5 space-y-4">
-            <div className="flex items-center gap-2 text-[#15161b]">
-              <ShieldCheck size={18} className="text-[#c25b5e]" />
-              <p className={`${textFont.className} text-xs sm:text-sm font-semibold`}>
-                Enter the 6-digit code sent to <span className="text-[#c25b5e]">{maskedEmail}</span>
+          <form onSubmit={handleVerifyOtp} className="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 space-y-4">
+            <div className="flex items-start sm:items-center gap-2 text-[#15161b]">
+              <ShieldCheck size={18} className="text-[#c25b5e] shrink-0 mt-0.5 sm:mt-0" />
+              <p className={`${textFont.className} text-xs sm:text-sm font-semibold min-w-0`}>
+                Enter the 6-digit code sent to <span className="text-[#c25b5e] break-all">{maskedEmail}</span>
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3">
@@ -376,12 +376,12 @@ export default function TrackOrderClient() {
                 placeholder="6-digit OTP"
                 value={otpInput}
                 onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                className={`${textFont.className} flex-1 bg-gray-50 border border-gray-200 px-4 py-3 rounded-xl text-base font-mono font-bold tracking-[0.35em] text-[#15161b] placeholder:tracking-normal placeholder:font-sans focus:border-[#c25b5e] focus:bg-white focus:outline-none`}
+                className={`${textFont.className} w-full min-w-0 flex-1 bg-gray-50 border border-gray-200 px-4 py-3 rounded-xl text-base font-mono font-bold tracking-[0.25em] sm:tracking-[0.35em] text-[#15161b] placeholder:tracking-normal placeholder:font-sans focus:border-[#c25b5e] focus:bg-white focus:outline-none`}
               />
               <button
                 type="submit"
                 disabled={otpVerifying || otpInput.length !== 6}
-                className={`${textFont.className} inline-flex items-center justify-center gap-2 bg-[#c25b5e] hover:bg-[#de3e4f] text-white px-6 py-3 rounded-xl text-xs font-bold uppercase tracking-widest transition-colors disabled:opacity-50`}
+                className={`${textFont.className} shrink-0 inline-flex items-center justify-center gap-2 bg-[#c25b5e] hover:bg-[#de3e4f] text-white px-6 py-3 rounded-xl text-xs font-bold uppercase tracking-widest transition-colors disabled:opacity-50 whitespace-nowrap`}
               >
                 {otpVerifying && <Loader2 size={14} className="animate-spin" />}
                 Verify &amp; View Order
@@ -484,7 +484,7 @@ export default function TrackOrderClient() {
                       : "Your refund is initiated via Razorpay and normally settles within 5–7 business days."}
                 </p>
                 {activeOrder.refundResult?.id && (
-                  <p className={`${textFont.className} text-[11px] font-mono text-gray-600`}>
+                  <p className={`${textFont.className} text-[11px] font-mono text-gray-600 break-all`}>
                     Refund ID: {activeOrder.refundResult.id}
                     {activeOrder.refundResult.arn ? ` · Bank Ref: ${activeOrder.refundResult.arn}` : ""}
                   </p>
@@ -536,14 +536,14 @@ export default function TrackOrderClient() {
 
           {/* Courier Tracking Box & Cancel Action */}
           {activeOrder.stage !== "cancelled" && (
-            <div className="bg-gray-50 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-gray-100">
-              <div className="flex items-start gap-3">
+            <div className="bg-gray-50 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-gray-100">
+              <div className="flex items-start gap-3 min-w-0 flex-1">
                 {activeOrder.stage === "dispatched" ? (
                   <Truck size={20} className="text-[#c25b5e] shrink-0 mt-0.5" />
                 ) : (
                   <Clock size={20} className="text-gray-400 shrink-0 mt-0.5" />
                 )}
-                <div>
+                <div className="min-w-0">
                   <p className={`${textFont.className} text-xs font-bold uppercase tracking-wider text-[#15161b]`}>
                     {activeOrder.trackingLink
                       ? "Live Courier Tracking Ready"
@@ -560,13 +560,13 @@ export default function TrackOrderClient() {
                   </p>
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2.5 shrink-0">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 w-full sm:w-auto sm:shrink-0">
                 {activeOrder.trackingLink && (
                   <a
                     href={activeOrder.trackingLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`${textFont.className} inline-flex items-center justify-center gap-2 bg-[#c25b5e] hover:bg-[#de3e4f] text-white px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-colors`}
+                    className={`${textFont.className} w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#c25b5e] hover:bg-[#de3e4f] text-white px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-colors whitespace-nowrap`}
                   >
                     Track Shipment <ExternalLink size={14} />
                   </a>
@@ -577,7 +577,7 @@ export default function TrackOrderClient() {
                       type="button"
                       disabled={otpSending}
                       onClick={handleOpenCancelModal}
-                      className={`${textFont.className} inline-flex items-center justify-center gap-2 border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-colors disabled:opacity-50`}
+                      className={`${textFont.className} w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-colors disabled:opacity-50`}
                     >
                       {otpSending ? <Loader2 size={14} className="animate-spin" /> : <XCircle size={14} />}
                       Cancel Order{remainingWindow ? ` (${remainingWindow} left)` : ""}
@@ -587,7 +587,7 @@ export default function TrackOrderClient() {
                       type="button"
                       disabled
                       title="Cancellation is only available within 12 hours of placing the order."
-                      className={`${textFont.className} inline-flex items-center justify-center gap-2 border border-gray-200 bg-gray-100 text-gray-400 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest cursor-not-allowed`}
+                      className={`${textFont.className} w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-gray-200 bg-gray-100 text-gray-400 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest cursor-not-allowed`}
                     >
                       <Clock size={14} /> Cancel Closed (12h Expired)
                     </button>
@@ -617,7 +617,7 @@ export default function TrackOrderClient() {
                         Qty: {item.quantity} × ₹{item.price}
                       </p>
                     </div>
-                    <p className={`${textFont.className} text-sm font-bold text-[#15161b]`}>
+                    <p className={`${textFont.className} text-sm font-bold text-[#15161b] shrink-0`}>
                       ₹{item.price * item.quantity}
                     </p>
                   </div>
@@ -664,12 +664,12 @@ export default function TrackOrderClient() {
       {/* Guest Cancellation Confirmation Modal */}
       {showCancelModal && activeOrder && (
         <div
-          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center p-4"
           onClick={() => setShowCancelModal(false)}
         >
           <form
             onSubmit={handleConfirmGuestCancel}
-            className="bg-white rounded-2xl w-full max-w-md shadow-2xl p-6 sm:p-8 space-y-5"
+            className="bg-white rounded-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto modal-scroll shadow-2xl p-5 sm:p-8 space-y-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto">
@@ -686,7 +686,7 @@ export default function TrackOrderClient() {
 
             {needsCancelOtp && (
               <div>
-                <label className={`${textFont.className} block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5`}>
+                <label className={`${textFont.className} block text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-1.5 break-all`}>
                   6-Digit OTP sent to {maskedEmail} *
                 </label>
                 <input
@@ -699,7 +699,7 @@ export default function TrackOrderClient() {
                   onChange={(e) =>
                     setCancelOtpInput(e.target.value.replace(/\D/g, "").slice(0, 6))
                   }
-                  className={`${textFont.className} w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-mono font-bold tracking-[0.3em] text-[#15161b] placeholder:tracking-normal placeholder:font-sans focus:border-[#c25b5e] focus:bg-white focus:outline-none`}
+                  className={`${textFont.className} w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-base font-mono font-bold tracking-[0.25em] sm:tracking-[0.3em] text-[#15161b] placeholder:tracking-normal placeholder:font-sans focus:border-[#c25b5e] focus:bg-white focus:outline-none`}
                 />
               </div>
             )}
@@ -711,7 +711,7 @@ export default function TrackOrderClient() {
               <select
                 value={cancelReason}
                 onChange={(e) => setCancelReason(e.target.value)}
-                className={`${textFont.className} w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm text-[#15161b] focus:border-[#c25b5e] focus:outline-none`}
+                className={`${textFont.className} w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-[#15161b] focus:border-[#c25b5e] focus:outline-none`}
               >
                 <option value="Changed my mind">Changed my mind</option>
                 <option value="Ordered by mistake">Ordered by mistake</option>
@@ -720,18 +720,18 @@ export default function TrackOrderClient() {
               </select>
             </div>
 
-            <div className="flex gap-3 pt-1">
+            <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => setShowCancelModal(false)}
-                className={`${textFont.className} flex-1 py-3 rounded-xl text-xs font-bold uppercase tracking-widest border-2 border-gray-200 text-gray-500 hover:bg-gray-50`}
+                className={`${textFont.className} flex-1 py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-widest border-2 border-gray-200 text-gray-500 hover:bg-gray-50`}
               >
                 Keep Order
               </button>
               <button
                 type="submit"
                 disabled={cancelling || (needsCancelOtp && cancelOtpInput.length !== 6)}
-                className={`${textFont.className} flex-1 py-3 rounded-xl text-xs font-bold uppercase tracking-widest bg-red-500 hover:bg-red-600 text-white disabled:opacity-50 flex items-center justify-center gap-2`}
+                className={`${textFont.className} flex-1 py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-widest bg-red-500 hover:bg-red-600 text-white disabled:opacity-50 flex items-center justify-center gap-2`}
               >
                 {cancelling && <Loader2 size={14} className="animate-spin" />}
                 Submit Request

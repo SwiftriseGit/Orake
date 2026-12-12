@@ -87,8 +87,8 @@ export default function ProfileTab({ userRole = "user" }: { userRole?: string })
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="bg-white border border-gray-200 rounded-[2rem] p-8 sm:p-10 shadow-[0_20px_50px_rgba(0,0,0,0.06)]">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="bg-white border border-gray-200 rounded-[1.5rem] sm:rounded-[2rem] p-5 sm:p-8 lg:p-10 shadow-[0_20px_50px_rgba(0,0,0,0.06)]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 sm:mb-8 gap-4">
         <h3 className={`${titleFont.className} text-2xl uppercase tracking-wide text-[#15161b]`}>
           Personal Info
         </h3>
@@ -112,7 +112,7 @@ export default function ProfileTab({ userRole = "user" }: { userRole?: string })
             <div className="relative">
               <User size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" />
               <input type="text" {...register("name", { required: "Name is required" })}
-                className={`${textFont.className} w-full border-2 border-gray-200 bg-gray-50 pl-11 pr-4 py-3 text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl ${errors.name ? 'border-red-400' : ''}`}
+                className={`${textFont.className} w-full border-2 border-gray-200 bg-gray-50 pl-11 pr-4 py-3 text-base sm:text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl ${errors.name ? 'border-red-400' : ''}`}
               />
             </div>
           </div>
@@ -121,7 +121,7 @@ export default function ProfileTab({ userRole = "user" }: { userRole?: string })
             <div className="relative">
               <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" />
               <input type="email" {...register("email", { required: "Email is required" })} readOnly
-                className={`${textFont.className} w-full border-2 border-gray-200 bg-gray-100 pl-11 pr-4 py-3 text-sm font-medium text-gray-500 cursor-not-allowed rounded-xl`}
+                className={`${textFont.className} w-full border-2 border-gray-200 bg-gray-100 pl-11 pr-4 py-3 text-base sm:text-sm font-medium text-gray-500 cursor-not-allowed rounded-xl`}
               />
             </div>
           </div>
@@ -132,7 +132,7 @@ export default function ProfileTab({ userRole = "user" }: { userRole?: string })
           <div className="relative">
             <Phone size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300" />
             <input type="tel" {...register("phone", { required: "Phone is required" })}
-              className={`${textFont.className} w-full border-2 ${!watchPhone ? 'border-red-200 bg-red-50' : 'border-gray-200 bg-gray-50'} pl-11 pr-4 py-3 text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl`}
+              className={`${textFont.className} w-full border-2 ${!watchPhone ? 'border-red-200 bg-red-50' : 'border-gray-200 bg-gray-50'} pl-11 pr-4 py-3 text-base sm:text-sm font-medium text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none transition-all rounded-xl`}
               placeholder="+91 98765 43210"
             />
           </div>

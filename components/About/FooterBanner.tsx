@@ -6,7 +6,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 export default function FooterBanner() {
 	const { openAuthModal } = useAuthStore();
 	return (
-		<section className="relative h-[500px] sm:h-[600px] md:h-[800px] flex items-center justify-center text-center text-white bg-[#15161b] overflow-hidden">
+		<section className="relative min-h-[440px] sm:min-h-[520px] lg:min-h-[600px] py-16 md:py-20 flex items-center justify-center text-center text-white bg-[#15161b] overflow-hidden">
 
 			{/* ━━━ Background Image with Slow Zoom Animation ━━━ */}
 			<motion.div
@@ -40,7 +40,7 @@ export default function FooterBanner() {
 					whileInView={{ opacity: 1, y: 0 }}
 					viewport={{ once: false }}
 					transition={{ duration: 0.7, ease: "easeOut", delay: 0.15 }}
-					className={`${titleFont.className} text-[clamp(3.5rem,11vw,7rem)] mb-5 md:mb-12 drop-shadow-[0_10px_30px_rgba(222,62,79,0.5)] leading-[0.9] tracking-widest uppercase`}
+					className={`${titleFont.className} text-[clamp(2.35rem,7.5vw,6.25rem)] mb-5 md:mb-10 drop-shadow-[0_10px_30px_rgba(222,62,79,0.5)] leading-[0.92] tracking-[0.06em] sm:tracking-widest uppercase`}
 				>
 					NEVER CRASH <br /> <span className="text-white">AGAIN.</span>
 				</motion.h2>

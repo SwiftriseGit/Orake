@@ -41,7 +41,7 @@ export default function SettingsTab() {
 
   return (
     <>
-      <div className="bg-white border border-gray-200 rounded-[2rem] p-8 sm:p-10 shadow-[0_20px_50px_rgba(0,0,0,0.06)]">
+      <div className="bg-white border border-gray-200 rounded-[1.5rem] sm:rounded-[2rem] p-5 sm:p-8 lg:p-10 shadow-[0_20px_50px_rgba(0,0,0,0.06)]">
         <h3 className={`${titleFont.className} text-2xl uppercase tracking-wide text-[#15161b] mb-4`}>
           Account Settings
         </h3>
@@ -68,8 +68,8 @@ export default function SettingsTab() {
 
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowDeleteConfirm(false)}>
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl p-8" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center p-4" onClick={() => setShowDeleteConfirm(false)}>
+          <div className="bg-white rounded-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto modal-scroll shadow-2xl p-6 sm:p-8" onClick={e => e.stopPropagation()}>
             <div className="flex flex-col items-center text-center">
               <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-5">
                 <AlertTriangle size={28} className="text-red-500" />
@@ -80,17 +80,17 @@ export default function SettingsTab() {
               <p className={`${textFont.className} text-gray-400 text-sm mb-8 leading-relaxed`}>
                 This action cannot be undone. All your orders, saved addresses, cart, wishlist, and reviews will be permanently deleted and you will be signed out immediately.
               </p>
-              <div className="flex gap-3 w-full">
+              <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 w-full">
                 <button
                   onClick={() => setShowDeleteConfirm(false)}
-                  className={`${textFont.className} flex-1 py-3 rounded-xl text-xs font-bold uppercase tracking-widest border-2 border-gray-200 text-gray-500 hover:bg-gray-50 transition-colors`}
+                  className={`${textFont.className} flex-1 py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-widest border-2 border-gray-200 text-gray-500 hover:bg-gray-50 transition-colors`}
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleDeleteAccount}
                   disabled={deleting}
-                  className={`${textFont.className} flex-1 py-3 rounded-xl text-xs font-bold uppercase tracking-widest bg-red-500 text-white hover:bg-red-600 transition-colors disabled:opacity-50 flex items-center justify-center gap-2`}
+                  className={`${textFont.className} flex-1 py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-widest bg-red-500 text-white hover:bg-red-600 transition-colors disabled:opacity-50 flex items-center justify-center gap-2`}
                 >
                   {deleting && <Loader2 size={14} className="animate-spin" />}
                   Yes, Delete

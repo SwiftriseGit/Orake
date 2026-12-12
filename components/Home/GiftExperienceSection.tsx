@@ -6,10 +6,10 @@ import { titleFont, textFont } from "@/lib/fonts";
 
 export default function GiftExperienceSection() {
   return (
-    <section className="relative overflow-hidden bg-[#ffffff] px-4 sm:px-8 lg:px-28 pt-8 pb-8 sm:pt-14 sm:pb-12 md:pt-20 md:pb-16">
+    <section className="relative overflow-hidden bg-[#ffffff] px-4 sm:px-8 lg:px-14 xl:px-24 pt-10 pb-12 sm:pt-14 sm:pb-16 md:pt-20 md:pb-20">
        
  
-      <div className="relative mx-auto grid w-full max-w-7xl items-center gap-4 sm:gap-10 lg:grid-cols-2 lg:gap-14">
+      <div className="relative mx-auto grid w-full max-w-[1440px] items-center gap-8 sm:gap-10 lg:grid-cols-2 lg:gap-12">
 
         {/* ━━━ Left Typography & CTA ━━━ */}
         <motion.div
@@ -19,24 +19,24 @@ export default function GiftExperienceSection() {
           transition={{ duration: 0.7, ease: "easeOut" }}
           className="pt-2 relative z-10 text-center lg:text-left flex flex-col items-center lg:items-start"
         >
-          <h2 className={`${titleFont.className} text-[clamp(3.5rem,7vw,6.5rem)] uppercase leading-[0.85] tracking-[0.01em] text-[#15161b] drop-shadow-sm`}>
+          <h2 className={`${titleFont.className} text-[clamp(2.6rem,5.5vw,5.75rem)] uppercase leading-[0.88] tracking-[0.01em] text-[#15161b] drop-shadow-sm`}>
             Gift The
             <br />
             <span className="text-[#de3e4f]">Experience</span>
           </h2>
 
-          <p className={`${textFont.className} mt-6 sm:mt-8 max-w-[34ch] text-[clamp(1.15rem,2.2vw,2.05rem)] font-medium leading-[1.3] text-[#292a31]`}>
+          <p className={`${textFont.className} mt-5 sm:mt-7 max-w-[34ch] text-[clamp(1.05rem,1.8vw,1.75rem)] font-medium leading-[1.35] text-[#292a31]`}>
             Whether it&apos;s a birthday, a major win, or just a Tuesday night vibe, our curated gift boxes are built to impress. Share the gut-loving fizz, drop the flavor.
           </p>
 
-          <button className={`${textFont.className} group mt-8 sm:mt-10 inline-flex items-center gap-4 rounded-full bg-black pl-5 pr-8 py-3.5 text-[1.2rem] sm:text-[1.5rem] font-semibold leading-none text-white transition-all duration-300 hover:bg-[#1a1a1a] hover:scale-105 active:scale-95 shadow-[0_10px_20px_rgba(0,0,0,0.15)] hover:shadow-[0_15px_30px_rgba(0,0,0,0.25)]`}>
-            <span className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white text-sm text-black transition-transform duration-300 group-hover:rotate-[20deg] shadow-inner">🔒</span>
+          <button className={`${textFont.className} group mt-7 sm:mt-9 inline-flex items-center gap-3.5 sm:gap-4 rounded-full bg-black pl-4 pr-6 sm:pl-5 sm:pr-8 py-3 sm:py-3.5 text-base sm:text-xl font-semibold leading-none text-white transition-all duration-300 hover:bg-[#1a1a1a] hover:scale-105 active:scale-95 shadow-[0_10px_20px_rgba(0,0,0,0.15)] hover:shadow-[0_15px_30px_rgba(0,0,0,0.25)]`}>
+            <span className="inline-flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white text-sm text-black transition-transform duration-300 group-hover:rotate-[20deg] shadow-inner">🔒</span>
             Coming soon!
           </button>
         </motion.div>
 
         {/* ━━━ Right Visual: Gift Image ━━━ */}
-        <div className="relative flex justify-center lg:justify-end w-full mt-10 lg:mt-0 pb-10 lg:pb-0 z-10">
+        <div className="relative flex justify-center lg:justify-end w-full mt-4 lg:mt-0 pb-6 lg:pb-0 z-10">
 
           {/* Grounding Shadow (No visible plate/pedestal, just the shadow effect) */}
           <motion.div
@@ -44,7 +44,7 @@ export default function GiftExperienceSection() {
             whileInView={{ opacity: 1 }}
             viewport={{ once: false }}
             transition={{ duration: 1, delay: 0.5 }}
-            className="absolute bottom-[2%] sm:bottom-[8%] lg:bottom-[4%] left-1/2 lg:left-[50%] -translate-x-1/2 w-[60%] sm:w-[50%] lg:w-[65%] h-[40px] sm:h-[60px] bg-black/25 rounded-[50%] blur-[12px] pointer-events-none z-0"
+            className="absolute bottom-[2%] sm:bottom-[8%] lg:bottom-[4%] left-1/2 lg:left-[50%] -translate-x-1/2 w-[60%] sm:w-[50%] lg:w-[65%] h-[36px] sm:h-[52px] bg-black/25 rounded-[50%] blur-[12px] pointer-events-none z-0"
           />
 
           {/* Grounded Gift Box */}
@@ -53,7 +53,7 @@ export default function GiftExperienceSection() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: false, amount: 0.3 }}
             transition={{ duration: 0.8, ease: "easeOut", delay: 0.2 }}
-            className="relative w-full max-w-[420px] sm:max-w-[550px] lg:max-w-[600px] xl:max-w-[650px] aspect-square z-10 lg:origin-right hover:-translate-y-2 transition-transform duration-500"
+            className="relative w-full max-w-[300px] sm:max-w-[400px] lg:max-w-[460px] xl:max-w-[560px] aspect-square z-10 lg:origin-right hover:-translate-y-2 transition-transform duration-500"
           >
             <Image
               src="/gift.png"

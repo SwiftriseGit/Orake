@@ -74,9 +74,9 @@ export default function SignupPopup() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: "-100vh", opacity: 0 }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="fixed inset-0 z-50 flex items-center justify-center px-4 sm:px-0 pointer-events-none"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
           >
-            <div className="bg-gradient-to-br from-[#15161b] to-[#1a1b22] rounded-3xl w-full max-w-md p-8 relative overflow-hidden shadow-[0_20px_60px_rgba(0,0,0,0.6)] border border-white/10 pointer-events-auto">
+            <div className="bg-gradient-to-br from-[#15161b] to-[#1a1b22] rounded-3xl w-full max-w-md max-h-[90dvh] overflow-y-auto modal-scroll p-6 sm:p-8 relative shadow-[0_20px_60px_rgba(0,0,0,0.6)] border border-white/10 pointer-events-auto">
               
               {/* Glow */}
               <div className="absolute w-52 h-52 bg-[#de3e4f]/20 rounded-full blur-[80px] -top-16 -right-10 pointer-events-none" />
@@ -84,9 +84,10 @@ export default function SignupPopup() {
               {/* Close */}
               <button
                 onClick={handleClose}
-                className="absolute top-4 right-4 w-8 h-8 bg-white/5 hover:bg-white/10 rounded-full flex items-center justify-center text-white/70 hover:text-white transition-all z-10"
+                aria-label="Close offer"
+                className="absolute top-3.5 right-3.5 w-9 h-9 bg-white/5 hover:bg-white/10 rounded-full flex items-center justify-center text-white/70 hover:text-white transition-all z-10"
               >
-                <X size={14} />
+                <X size={15} />
               </button>
 
               <div className="relative z-10">
@@ -94,7 +95,7 @@ export default function SignupPopup() {
                   Limited Offer
                 </span>
 
-                <h2 className={`${titleFont.className} text-white text-3xl sm:text-4xl uppercase leading-tight mb-3`}>
+                <h2 className={`${titleFont.className} text-white text-2xl sm:text-4xl uppercase leading-tight mb-3`}>
                   Save <span className="text-[#de3e4f]">20%</span><br />
                   On Your 1st Purchase
                 </h2>

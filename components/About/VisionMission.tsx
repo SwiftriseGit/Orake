@@ -4,14 +4,14 @@ import { titleFont, textFont } from "@/lib/fonts";
 
 export default function VisionMission() {
 	return (
-		<section className="relative bg-[#e8e8e9] overflow-hidden py-28 md:py-40">
+		<section className="relative bg-[#e8e8e9] overflow-hidden py-16 sm:py-24 md:py-32">
 			{/* Subtle grid background */}
 			<div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: "linear-gradient(#000 1px, transparent 1px), linear-gradient(90deg, #000 1px, transparent 1px)", backgroundSize: "60px 60px" }} />
 
 			{/* Accent glow */}
-			<div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#de3e4f] blur-[250px] opacity-[0.04] pointer-events-none rounded-full" />
+			<div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(90vw,600px)] aspect-square bg-[#de3e4f] blur-[250px] opacity-[0.04] pointer-events-none rounded-full" />
 
-			<div className="relative z-10 max-w-[1200px] mx-auto px-6 md:px-12">
+			<div className="relative z-10 max-w-[1200px] mx-auto px-4 sm:px-8 md:px-12">
 
 				{/* ─────── Section Label ─────── */}
 				<motion.div
@@ -19,7 +19,7 @@ export default function VisionMission() {
 					whileInView={{ opacity: 1, y: 0 }}
 					viewport={{ once: false, margin: "-80px" }}
 					transition={{ duration: 0.6 }}
-					className="text-center mb-20 md:mb-28"
+					className="text-center mb-14 sm:mb-20 md:mb-24"
 				>
 					<span className={`${textFont.className} text-[#de3e4f] text-xs sm:text-sm tracking-[0.4em] uppercase font-bold`}>
 						Why We Exist
@@ -35,7 +35,7 @@ export default function VisionMission() {
 					className="mb-24 md:mb-36"
 				>
 					<div className="relative">
-						<span className={`${titleFont.className} absolute -top-8 md:-top-14 left-0 text-[5rem] sm:text-[7rem] md:text-[10rem] lg:text-[13rem] uppercase leading-none tracking-widest text-black/[0.02] select-none pointer-events-none`}>
+						<span className={`${titleFont.className} absolute -top-6 sm:-top-8 md:-top-14 left-0 text-[clamp(3.25rem,14vw,12rem)] uppercase leading-none tracking-[0.08em] sm:tracking-widest text-black/[0.02] select-none pointer-events-none`}>
 							Vision
 						</span>
 
@@ -71,13 +71,13 @@ export default function VisionMission() {
 					transition={{ duration: 0.8, ease: "easeOut" }}
 				>
 					<div className="relative">
-						<span className={`${titleFont.className} absolute -top-8 md:-top-14 right-0 text-[5rem] sm:text-[7rem] md:text-[10rem] lg:text-[12rem] uppercase leading-none tracking-widest text-black/[0.02] select-none pointer-events-none`}>
+						<span className={`${titleFont.className} absolute -top-6 sm:-top-8 md:-top-14 right-0 text-[clamp(3.25rem,14vw,11rem)] uppercase leading-none tracking-[0.08em] sm:tracking-widest text-black/[0.02] select-none pointer-events-none`}>
 							Mission
 						</span>
 
 						<div className="relative z-10 flex flex-col lg:flex-row-reverse items-start gap-8 lg:gap-16">
 							{/* Right label */}
-							<div className="shrink-0 flex items-center gap-4">
+							<div className="shrink-0 flex flex-row-reverse lg:flex-row items-center gap-4">
 								<h3 className={`${titleFont.className} text-3xl sm:text-4xl md:text-5xl uppercase tracking-wide text-gray-900`}>
 									Our <span className="text-[#de3e4f]">Mission</span>
 								</h3>

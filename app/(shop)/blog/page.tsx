@@ -19,12 +19,8 @@ async function BlogListContent() {
 
 export default function BlogPage() {
   return (
-    <div className="flex flex-col min-h-screen bg-white">
+    <div className="flex flex-col min-h-dvh bg-white">
       <HeroSection />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-        <div className="section-divider" />
-      </div>
 
       <Suspense fallback={<InfoPageSkeleton />}>
         <BlogListContent />

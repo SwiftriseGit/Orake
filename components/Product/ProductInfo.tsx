@@ -193,20 +193,20 @@ export default function ProductInfo({ product, relatedProduct, initialIsWishlist
       </div>
 
       {/* Short Description */}
-      <p className={`${bodyFont.className} text-gray-500 text-[15px] sm:text-base leading-relaxed mb-10 max-w-[90%]`}>
+      <p className={`${bodyFont.className} text-gray-500 text-[15px] sm:text-base leading-relaxed mb-8 sm:mb-10 max-w-full sm:max-w-[92%]`}>
         {product.description.substring(0, 180)}...
       </p>
 
       {/* Actions */}
-      <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 mb-5">
-        <div className="flex items-center gap-3 w-full sm:w-auto">
+      <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-3 sm:gap-4 mb-4 sm:mb-5">
+        <div className="flex items-center gap-3 w-full sm:w-auto lg:w-full xl:w-auto">
           {/* Quantity */}
-          <div className="flex-1 sm:flex-none flex items-center justify-between sm:justify-center border-2 border-gray-100 rounded-full bg-white h-[60px] px-2 sm:px-0 sm:w-[140px] shadow-sm">
-            <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-12 h-full flex items-center justify-center text-gray-400 hover:text-[#15161b] transition-colors rounded-l-full">
+          <div className="flex-1 sm:flex-none lg:flex-1 xl:flex-none flex items-center justify-between sm:justify-center border-2 border-gray-100 rounded-full bg-white h-[56px] sm:h-[60px] px-2 sm:px-0 sm:w-[140px] shadow-sm">
+            <button onClick={() => setQuantity(Math.max(1, quantity - 1))} aria-label="Decrease quantity" className="w-12 h-full flex items-center justify-center text-gray-400 hover:text-[#15161b] transition-colors rounded-l-full">
               <Minus size={18} strokeWidth={2.5} />
             </button>
             <span className={`${bodyFont.className} w-10 text-center font-black text-xl text-[#15161b]`}>{quantity}</span>
-            <button onClick={() => setQuantity(quantity + 1)} className="w-12 h-full flex items-center justify-center text-gray-400 hover:text-[#15161b] transition-colors rounded-r-full">
+            <button onClick={() => setQuantity(quantity + 1)} aria-label="Increase quantity" className="w-12 h-full flex items-center justify-center text-gray-400 hover:text-[#15161b] transition-colors rounded-r-full">
               <Plus size={18} strokeWidth={2.5} />
             </button>
           </div>
@@ -215,7 +215,8 @@ export default function ProductInfo({ product, relatedProduct, initialIsWishlist
           <button
             onClick={handleToggleWishlist}
             disabled={isWishlistLoading}
-            className={`h-[60px] w-[60px] shrink-0 rounded-full border-2 flex items-center justify-center transition-all disabled:opacity-50 shadow-sm ${isWishlisted ? 'border-[#c25b5e] bg-[#c25b5e] text-white' : 'border-gray-100 text-gray-400 hover:border-gray-200 hover:text-[#c25b5e] bg-white'
+            aria-label="Toggle wishlist"
+            className={`h-[56px] w-[56px] sm:h-[60px] sm:w-[60px] shrink-0 rounded-full border-2 flex items-center justify-center transition-all disabled:opacity-50 shadow-sm ${isWishlisted ? 'border-[#c25b5e] bg-[#c25b5e] text-white' : 'border-gray-100 text-gray-400 hover:border-gray-200 hover:text-[#c25b5e] bg-white'
               }`}
           >
             {isWishlistLoading ? <Loader2 size={22} className="animate-spin" /> : <Heart size={22} fill={isWishlisted ? "currentColor" : "none"} strokeWidth={2} />}
@@ -226,7 +227,7 @@ export default function ProductInfo({ product, relatedProduct, initialIsWishlist
         <button 
           onClick={handleAddToCart}
           disabled={isCartLoading}
-          className={`${bodyFont.className} flex items-center justify-center gap-3 w-full sm:flex-1 h-[60px] bg-[#15161b] hover:bg-[#c25b5e] text-white text-sm sm:text-base font-bold uppercase tracking-widest whitespace-nowrap rounded-full transition-all shadow-[0_10px_20px_rgba(0,0,0,0.1)] hover:shadow-[0_15px_30px_rgba(194,91,94,0.3)] hover:-translate-y-1 active:translate-y-0 disabled:opacity-70 disabled:hover:translate-y-0 disabled:hover:shadow-none`}
+          className={`${bodyFont.className} flex items-center justify-center gap-3 w-full sm:flex-1 lg:w-full xl:flex-1 h-[56px] sm:h-[60px] px-6 bg-[#15161b] hover:bg-[#c25b5e] text-white text-sm sm:text-base font-bold uppercase tracking-widest whitespace-nowrap rounded-full transition-all shadow-[0_10px_20px_rgba(0,0,0,0.1)] hover:shadow-[0_15px_30px_rgba(194,91,94,0.3)] hover:-translate-y-1 active:translate-y-0 disabled:opacity-70 disabled:hover:translate-y-0 disabled:hover:shadow-none`}
         >
           {isCartLoading ? <Loader2 size={20} className="animate-spin" /> : <ShoppingCart size={20} />}
           Add To Cart
@@ -237,24 +238,24 @@ export default function ProductInfo({ product, relatedProduct, initialIsWishlist
       <button 
         onClick={handleBuyNow}
         disabled={isBuyNowLoading || isCartLoading}
-        className={`${bodyFont.className} flex items-center justify-center gap-2 w-full h-[60px] bg-transparent border-2 border-[#15161b] text-[#15161b] hover:bg-[#15161b] hover:text-white text-sm sm:text-base font-bold uppercase tracking-widest rounded-full transition-all mb-12 shadow-sm hover:shadow-lg active:scale-[0.98] disabled:opacity-70 disabled:active:scale-100 disabled:hover:bg-transparent disabled:hover:text-[#15161b]`}
+        className={`${bodyFont.className} flex items-center justify-center gap-2 w-full h-[56px] sm:h-[60px] px-6 bg-transparent border-2 border-[#15161b] text-[#15161b] hover:bg-[#15161b] hover:text-white text-sm sm:text-base font-bold uppercase tracking-widest rounded-full transition-all mb-10 sm:mb-12 shadow-sm hover:shadow-lg active:scale-[0.98] disabled:opacity-70 disabled:active:scale-100 disabled:hover:bg-transparent disabled:hover:text-[#15161b]`}
       >
         {isBuyNowLoading && <Loader2 size={20} className="animate-spin" />}
         Buy It Now
       </button>
 
       {/* Utilities Section */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-4 mb-6">
         {/* Other Flavours */}
-        <div className="bg-gray-50/80 p-5 rounded-[24px] border border-gray-100 flex flex-col justify-center relative overflow-hidden group/flavor">
+        <div className="bg-gray-50/80 p-4 sm:p-5 rounded-[24px] border border-gray-100 flex flex-col justify-center relative overflow-hidden group/flavor min-w-0">
           <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-white rounded-full opacity-50 blur-2xl group-hover/flavor:bg-[#c25b5e]/10 transition-colors duration-500"></div>
           <p className={`${bodyFont.className} text-[11px] font-bold text-gray-400 uppercase tracking-[0.2em] mb-4`}>Try Other Flavours</p>
-          <Link href={`/products/${relatedProduct.slug}`} className="w-full">
-            <div className="flex items-center gap-4 px-4 py-3 bg-white border border-gray-100 rounded-full shadow-[0_2px_10px_rgba(0,0,0,0.02)] hover:shadow-[0_8px_20px_rgba(194,91,94,0.08)] hover:border-[#c25b5e]/20 transition-all duration-300 group cursor-pointer">
+          <Link href={`/products/${relatedProduct.slug}`} className="w-full min-w-0">
+            <div className="flex items-center gap-3 sm:gap-4 px-4 py-3 bg-white border border-gray-100 rounded-full shadow-[0_2px_10px_rgba(0,0,0,0.02)] hover:shadow-[0_8px_20px_rgba(194,91,94,0.08)] hover:border-[#c25b5e]/20 transition-all duration-300 group cursor-pointer">
               <div className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center p-1.5 shrink-0 transition-transform duration-300 group-hover:scale-110 group-hover:bg-red-50/50">
-                <img src={typeof relatedProduct.image === 'string' ? relatedProduct.image : (relatedProduct.image as any)?.url || ''} className="w-full h-full object-contain drop-shadow-sm" />
+                <img src={typeof relatedProduct.image === 'string' ? relatedProduct.image : (relatedProduct.image as any)?.url || ''} alt={relatedProduct.name} className="w-full h-full object-contain drop-shadow-sm" />
               </div>
-              <span className={`${bodyFont.className} text-xs font-bold uppercase tracking-widest group-hover:text-[#c25b5e] transition-colors truncate`}>
+              <span className={`${bodyFont.className} text-xs font-bold uppercase tracking-widest group-hover:text-[#c25b5e] transition-colors truncate min-w-0`}>
                 {relatedProduct.name}
               </span>
             </div>
@@ -262,16 +263,16 @@ export default function ProductInfo({ product, relatedProduct, initialIsWishlist
         </div>
 
         {/* Shipping Box */}
-        <div className="bg-gray-50/80 p-5 rounded-[24px] border border-gray-100 flex flex-col justify-center">
+        <div className="bg-gray-50/80 p-4 sm:p-5 rounded-[24px] border border-gray-100 flex flex-col justify-center min-w-0">
           <p className={`${bodyFont.className} text-[11px] font-bold text-gray-400 uppercase tracking-[0.2em] mb-4`}>Shipping & Delivery</p>
           <button 
             onClick={() => setShippingOpen(!shippingOpen)}
-            className="flex items-center justify-between group w-full px-4 py-3 bg-white border border-gray-100 rounded-full shadow-[0_2px_10px_rgba(0,0,0,0.02)] hover:shadow-[0_8px_20px_rgba(194,91,94,0.08)] hover:border-[#c25b5e]/20 transition-all duration-300"
+            className="flex items-center justify-between gap-2 group w-full px-4 py-3 bg-white border border-gray-100 rounded-full shadow-[0_2px_10px_rgba(0,0,0,0.02)] hover:shadow-[0_8px_20px_rgba(194,91,94,0.08)] hover:border-[#c25b5e]/20 transition-all duration-300"
           >
-            <span className={`${bodyFont.className} text-xs font-bold text-[#15161b] uppercase tracking-widest group-hover:text-[#c25b5e] transition-colors`}>
+            <span className={`${bodyFont.className} text-xs font-bold text-[#15161b] uppercase tracking-widest whitespace-nowrap group-hover:text-[#c25b5e] transition-colors`}>
               Shipping Info
             </span>
-            <div className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors duration-300 ${shippingOpen ? 'bg-[#15161b] text-white' : 'bg-gray-50 text-gray-400 group-hover:bg-[#c25b5e] group-hover:text-white'}`}>
+            <div className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center transition-colors duration-300 ${shippingOpen ? 'bg-[#15161b] text-white' : 'bg-gray-50 text-gray-400 group-hover:bg-[#c25b5e] group-hover:text-white'}`}>
               <ChevronDown size={14} className={`transition-transform duration-300 ${shippingOpen ? 'rotate-180' : ''}`} />
             </div>
           </button>

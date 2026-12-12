@@ -107,19 +107,20 @@ export default function ReviewModal({ isOpen, onClose, productId, productSlug }:
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ type: "spring", duration: 0.5, bounce: 0 }}
-              className="w-full max-w-xl bg-white rounded-3xl overflow-hidden shadow-2xl pointer-events-auto"
+              className="w-full max-w-xl max-h-[90dvh] flex flex-col bg-white rounded-3xl overflow-hidden shadow-2xl pointer-events-auto"
             >
-              <div className="flex items-center justify-between p-6 border-b border-gray-100">
+              <div className="flex items-center justify-between p-5 sm:p-6 border-b border-gray-100 shrink-0">
                 <h3 className={`${headingFont.className} text-xl uppercase tracking-widest text-[#15161b]`}>Write a Review</h3>
                 <button
                   onClick={onClose}
-                  className="p-2 bg-gray-50 text-gray-400 hover:text-[#15161b] hover:bg-gray-100 rounded-full transition-colors"
+                  aria-label="Close review modal"
+                  className="w-11 h-11 flex items-center justify-center bg-gray-50 text-gray-400 hover:text-[#15161b] hover:bg-gray-100 rounded-full transition-colors"
                 >
                   <X size={20} />
                 </button>
               </div>
 
-              <div className="p-6 sm:p-8 max-h-[80vh] overflow-y-auto">
+              <div className="p-5 sm:p-8 flex-1 overflow-y-auto modal-scroll">
                 {errorMsg && (
                     <div className="mb-6 p-4 bg-red-50 text-red-500 text-sm font-bold rounded-xl border border-red-100">
                         {errorMsg}
@@ -129,7 +130,7 @@ export default function ReviewModal({ isOpen, onClose, productId, productSlug }:
                   {/* Rating Selector */}
                   <div>
                     <label className={`${bodyFont.className} block text-xs uppercase tracking-widest font-bold text-gray-500 mb-3`}>Your Rating</label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1 sm:gap-2">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <button
                           key={star}
@@ -140,7 +141,7 @@ export default function ReviewModal({ isOpen, onClose, productId, productSlug }:
                           }}
                           onMouseEnter={() => setHoveredStar(star)}
                           onMouseLeave={() => setHoveredStar(0)}
-                          className="transition-transform hover:scale-110 focus:outline-none"
+                          className="p-1.5 transition-transform hover:scale-110 focus:outline-none"
                         >
                           <Star
                             size={32}

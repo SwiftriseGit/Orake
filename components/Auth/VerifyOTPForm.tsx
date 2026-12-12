@@ -159,11 +159,11 @@ export default function VerifyOTPForm() {
             Verification Code
           </h3>
           <p className={`${textFont.className} text-gray-400 text-sm mb-8`}>
-            We sent a code to <span className="text-[#15161b] font-semibold">{email}</span>
+            We sent a code to <span className="text-[#15161b] font-semibold break-all">{email}</span>
           </p>
 
           {/* OTP Inputs */}
-          <div className="flex gap-3 justify-center mb-8" onPaste={handlePaste}>
+          <div className="flex gap-2.5 sm:gap-3 justify-center mb-8" onPaste={handlePaste}>
             {otp.map((digit, i) => (
               <input
                 key={i}
@@ -174,7 +174,7 @@ export default function VerifyOTPForm() {
                 value={digit}
                 onChange={(e) => handleChange(i, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(i, e)}
-                className={`${textFont.className} w-14 h-16 text-center text-2xl font-bold border-2 rounded-xl transition-all duration-200 focus:outline-none ${digit
+                className={`${textFont.className} w-12 h-14 sm:w-14 sm:h-16 text-center text-2xl font-bold border-2 rounded-xl transition-all duration-200 focus:outline-none ${digit
                   ? "border-emerald-400 bg-emerald-50 text-[#15161b]"
                   : "border-gray-200 bg-gray-50 text-gray-400 focus:border-[#dbba53] focus:bg-white"
                   }`}

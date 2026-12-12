@@ -88,7 +88,7 @@ export default function OrderSummary({
 
   return (
     <div className="w-full lg:w-[380px] xl:w-[420px] shrink-0">
-      <div className="bg-[#15161b] rounded-[1.5rem] p-6 sm:p-8 text-white shadow-xl lg:sticky lg:top-28">
+      <div className="bg-[#15161b] rounded-[1.5rem] p-5 sm:p-8 text-white shadow-xl lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto modal-scroll">
         <h3 className={`${textFont.className} text-sm sm:text-base font-bold uppercase tracking-[0.2em] text-gray-400 mb-5 sm:mb-6 pb-4 border-b border-white/10`}>
           Order Summary
         </h3>
@@ -188,13 +188,13 @@ export default function OrderSummary({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="relative z-10 w-full max-w-[460px] bg-white rounded-3xl shadow-2xl overflow-hidden p-6 sm:p-8 text-center"
+              className="relative z-10 w-full max-w-[460px] max-h-[90dvh] overflow-y-auto modal-scroll bg-white rounded-3xl shadow-2xl p-6 sm:p-8 text-center"
             >
               <button
                 type="button"
                 onClick={() => setShowGuestOfferModal(false)}
                 aria-label="Close offer modal"
-                className="absolute top-3.5 right-3.5 text-gray-400 hover:text-gray-800 hover:bg-gray-100 p-1.5 rounded-full transition-colors"
+                className="absolute top-3.5 right-3.5 w-10 h-10 flex items-center justify-center text-gray-400 hover:text-gray-800 hover:bg-gray-100 rounded-full transition-colors"
               >
                 <X size={18} />
               </button>
@@ -223,7 +223,7 @@ export default function OrderSummary({
                       ₹{finalTotal.toFixed(0)}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-sm sm:text-base">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base">
                     <span className={`${textFont.className} font-bold text-[#15161b]`}>With Sign In</span>
                     <div className="flex items-center gap-2">
                       <span className={`${textFont.className} text-[11px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full`}>
@@ -241,7 +241,7 @@ export default function OrderSummary({
                 <button
                   type="button"
                   onClick={handleSignInForDiscount}
-                  className={`${textFont.className} w-full bg-[#c25b5e] hover:bg-[#de3e4f] text-white py-3.5 sm:py-4 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-widest transition-all duration-300 shadow-[0_8px_20px_rgba(194,91,94,0.25)] flex items-center justify-center gap-2`}
+                  className={`${textFont.className} w-full bg-[#c25b5e] hover:bg-[#de3e4f] text-white px-4 py-3.5 sm:py-4 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-widest transition-all duration-300 shadow-[0_8px_20px_rgba(194,91,94,0.25)] flex items-center justify-center gap-2`}
                 >
                   <LogIn size={16} />
                   {hasMemberDiscount
@@ -252,7 +252,7 @@ export default function OrderSummary({
                   type="button"
                   onClick={handleContinueWithoutDiscount}
                   disabled={isGuestNavigating}
-                  className={`${textFont.className} w-full bg-gray-100 hover:bg-gray-200 disabled:opacity-60 text-[#15161b] py-3.5 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-2`}
+                  className={`${textFont.className} w-full bg-gray-100 hover:bg-gray-200 disabled:opacity-60 text-[#15161b] px-4 py-3.5 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-2`}
                 >
                   {isGuestNavigating && <Loader2 size={15} className="animate-spin" />}
                   {isGuestNavigating ? "Opening Checkout..." : "Continue Without Discount"}

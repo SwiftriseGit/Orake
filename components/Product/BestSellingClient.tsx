@@ -32,20 +32,20 @@ export default function BestSellingClient({ initialProducts, initialWishlistSlug
 	};
 
 	return (
-		<div className="min-h-screen bg-white">
+		<div className="bg-white">
 
 			{/* ━━━ Category Tabs + Products ━━━ */}
-			<section className="bg-white py-10 md:py-16 px-4 sm:px-8 lg:px-20">
-				<div className="max-w-7xl mx-auto">
+			<section className="bg-white py-10 md:py-16 px-4 sm:px-8 lg:px-14 xl:px-20">
+				<div className="max-w-[1440px] mx-auto">
 
 					{/* Category Tabs Row */}
-					<div className="flex items-center justify-between gap-4 mb-10 pb-6 border-b border-gray-200">
-						<div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+					<div className="flex items-center justify-between gap-4 mb-8 md:mb-10 pb-5 md:pb-6 border-b border-gray-200">
+						<div className="flex gap-2 overflow-x-auto pb-1 min-w-0" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
 							{categoryTabs.map((tab) => (
 								<button
 									key={tab}
 									onClick={() => setActiveTab(tab)}
-									className={`${textFont.className} px-4 py-2 md:px-5 md:py-2.5 rounded-full text-xs md:text-sm font-bold uppercase tracking-widest transition-all duration-300 border-2 whitespace-nowrap
+									className={`${textFont.className} shrink-0 px-4 py-2 md:px-5 md:py-2.5 rounded-full text-xs md:text-sm font-bold uppercase tracking-widest transition-all duration-300 border-2 whitespace-nowrap
 										${activeTab === tab
 											? 'bg-[#15161b] text-white border-[#15161b] shadow-lg'
 											: 'bg-transparent text-gray-500 border-gray-200 hover:border-[#15161b] hover:text-[#15161b]'
@@ -77,7 +77,13 @@ export default function BestSellingClient({ initialProducts, initialWishlistSlug
 								</p>
 							</div>
 						) : (
-							<div className="grid grid-cols-1 sm:grid-cols-2 max-w-4xl mx-auto gap-x-10 md:gap-x-16 gap-y-24 md:gap-y-28 pt-6 md:pt-10 justify-items-center">
+							<div
+								className={`grid grid-cols-1 sm:grid-cols-2 ${
+									initialProducts.length >= 3
+										? "lg:grid-cols-3 xl:grid-cols-4 max-w-[1440px]"
+										: "max-w-4xl"
+								} mx-auto gap-x-6 sm:gap-x-10 lg:gap-x-12 gap-y-10 md:gap-y-14 pt-4 md:pt-8 justify-items-center`}
+							>
 								{initialProducts.map((product, index) => (
 									<motion.div key={index} variants={itemVariants} className="w-full max-w-[340px]">
 										<ProductCard product={product} isWishlist={initialWishlistSlugs.includes(product._id)} isLoggedIn={isLoggedIn} />

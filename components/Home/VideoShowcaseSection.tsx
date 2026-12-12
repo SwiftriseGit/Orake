@@ -33,16 +33,16 @@ export default function VideoShowcaseSection() {
   }, []);
 
   return (
-    <section className="relative overflow-hidden bg-white px-4 sm:px-8 lg:px-28 pt-8 pb-8 sm:pt-14 sm:pb-12 md:pt-20 md:pb-16">
+    <section className="relative overflow-hidden bg-white px-4 sm:px-8 lg:px-14 xl:px-24 pt-8 pb-8 sm:pt-14 sm:pb-12 md:pt-20 md:pb-16">
 
       {/* Background  */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_80%,rgba(222,62,79,0.05)_0%,rgba(244,238,207,0.2)_30%,rgba(255,255,255,0)_70%)]" />
 
-      <div className="relative mx-auto w-full max-w-[1400px] xl:max-w-[1500px]">
+      <div className="relative mx-auto w-full max-w-[1440px]">
         {/* Video Container */}
         <div
           ref={containerRef}
-          className="group relative w-full overflow-hidden rounded-[1.2rem] sm:rounded-[2rem] md:rounded-[2.5rem] bg-[#000000] transition-shadow duration-700 flex items-center min-h-[580px] sm:min-h-[520px] md:min-h-0 md:aspect-[16/9]"
+          className="group relative w-full overflow-hidden rounded-[1.2rem] sm:rounded-[2rem] md:rounded-[2.5rem] bg-[#000000] transition-shadow duration-700 flex items-center min-h-[480px] sm:min-h-[500px] md:min-h-[520px] lg:min-h-[560px] xl:aspect-[16/9] xl:max-h-[760px]"
         >
 
           {/* Video Background */}
@@ -72,21 +72,21 @@ export default function VideoShowcaseSection() {
 
           {/* Content */}
           <div
-            className={`relative z-10 w-full p-5 sm:p-8 md:p-12 lg:p-16 lg:w-[65%] xl:w-[55%] transition-all duration-[1.2s] ease-out delay-200 ${isInView ? "translate-y-0 opacity-100" : "translate-y-16 opacity-0"
+            className={`relative z-10 w-full p-6 sm:p-9 md:p-12 lg:p-14 xl:p-16 lg:w-[68%] xl:w-[58%] transition-all duration-[1.2s] ease-out delay-200 ${isInView ? "translate-y-0 opacity-100" : "translate-y-16 opacity-0"
               }`}
           >
-            <h2 className={`${titleFont.className} mb-3 sm:mb-4 text-[clamp(1.8rem,7vw,5rem)] uppercase leading-[1.05] tracking-wide text-white drop-shadow-[0_4px_10px_rgba(0,0,0,0.5)]`}>
+            <h2 className={`${titleFont.className} mb-3 sm:mb-4 text-[clamp(1.85rem,4.5vw,4.5rem)] uppercase leading-[1.05] tracking-wide text-white drop-shadow-[0_4px_10px_rgba(0,0,0,0.5)]`}>
               Refresh Your Life,
               <br />
               <span className="text-[#de3e4f]">One Sip at a Time</span>
             </h2>
 
-            <p className={`${textFont.className} mt-3 sm:mt-5 mb-6 sm:mb-8 md:mb-10 max-w-[40ch] text-[clamp(0.95rem,3.5vw,1.5rem)] font-light leading-relaxed text-[#f0f0f2]/90 drop-shadow-md`}>
+            <p className={`${textFont.className} mt-3 sm:mt-4 mb-5 sm:mb-7 md:mb-8 max-w-[38ch] text-[clamp(0.95rem,1.6vw,1.35rem)] font-light leading-relaxed text-[#f0f0f2]/90 drop-shadow-md`}>
               Every sip feeds the 38 trillion microbes in your gut. Real fruit. Zero sugar. Bold fizz that makes your taste buds riot.
             </p>
 
             {/* Feature List */}
-            <div className="mb-6 sm:mb-8 md:mb-10 flex flex-col gap-2.5 sm:gap-3">
+            <div className="mb-6 sm:mb-7 md:mb-8 flex flex-col gap-2.5 sm:gap-3">
               {[
                 "6g Prebiotic Fiber per can",
                 "Zero sugar, real fruit juice",

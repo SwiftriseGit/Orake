@@ -222,15 +222,19 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
                               • {formatDate(order.createdAt)} • {itemCount} {itemCount === 1 ? "item" : "items"}
                             </p>
                           </div>
-                          <div className="flex items-center gap-2 mt-2 sm:mt-0 flex-wrap sm:flex-nowrap">
-                            <span className={`${textFont.className} text-[8px] sm:text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${paymentBadge[order.paymentMethod]?.bg || "bg-gray-50 border-gray-200"} ${paymentBadge[order.paymentMethod]?.text || "text-gray-600"}`}>
-                              {order.isPaid ? "Paid" : "Unpaid"}
-                            </span>
-                            <span className={`${textFont.className} text-[8px] sm:text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full ${stageBadge.cls}`}>
-                              {stageBadge.label}
-                            </span>
-                            <p className={`${titleFont.className} text-base sm:text-lg text-[#15161b] ml-auto sm:ml-2 min-w-[60px] text-right`}>₹{order.totalPrice}</p>
-                            <ChevronDown size={14} className={`text-gray-300 transition-transform duration-300 shrink-0 hidden sm:block ${isExpanded ? "rotate-180" : ""}`} />
+                          <div className="flex items-center justify-between sm:justify-end gap-2 mt-2 sm:mt-0 flex-wrap">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className={`${textFont.className} text-[8px] sm:text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full border ${paymentBadge[order.paymentMethod]?.bg || "bg-gray-50 border-gray-200"} ${paymentBadge[order.paymentMethod]?.text || "text-gray-600"}`}>
+                                {order.isPaid ? "Paid" : "Unpaid"}
+                              </span>
+                              <span className={`${textFont.className} text-[8px] sm:text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full whitespace-nowrap ${stageBadge.cls}`}>
+                                {stageBadge.label}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2 ml-auto sm:ml-2">
+                              <p className={`${titleFont.className} text-base sm:text-lg text-[#15161b] text-right`}>₹{order.totalPrice}</p>
+                              <ChevronDown size={14} className={`text-gray-400 transition-transform duration-300 shrink-0 ${isExpanded ? "rotate-180" : ""}`} />
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -364,7 +368,7 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
                                 </p>
                               </div>
                               {order.refundResult?.id && (
-                                <p className={`${textFont.className} text-[11px] font-mono text-gray-600 pl-5`}>
+                                <p className={`${textFont.className} text-[11px] font-mono text-gray-600 pl-5 break-all`}>
                                   Refund ID: {order.refundResult.id}
                                   {order.refundResult.arn ? ` · Bank Ref: ${order.refundResult.arn}` : ""}
                                 </p>
@@ -375,7 +379,7 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
                       </div>
 
                       {/* Actions */}
-                      <div className="flex flex-col sm:flex-row gap-2.5 pt-5 mt-3 border-t border-gray-100">
+                      <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 pt-5 mt-3 border-t border-gray-100">
                         {stage === "dispatched" && (
                           order.trackingLink ? (
                             <a
@@ -472,8 +476,8 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
 
       {/* Cancel Modal */}
       {showCancelConfirm && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowCancelConfirm(null)}>
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl p-6 sm:p-8" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/50 z-[70] flex items-center justify-center p-4" onClick={() => setShowCancelConfirm(null)}>
+          <div className="bg-white rounded-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto modal-scroll shadow-2xl p-5 sm:p-8" onClick={e => e.stopPropagation()}>
             <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <XCircle size={24} className="text-red-500" />
             </div>
@@ -496,12 +500,12 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
                 <option value="Other">Other</option>
               </select>
             </div>
-            <div className="flex gap-3">
-              <button onClick={() => setShowCancelConfirm(null)} className={`${textFont.className} flex-1 py-3 rounded-xl text-xs font-bold uppercase tracking-widest border-2 border-gray-200 text-gray-500 hover:bg-gray-50 transition-colors`}>
+            <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3">
+              <button onClick={() => setShowCancelConfirm(null)} className={`${textFont.className} flex-1 py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-widest border-2 border-gray-200 text-gray-500 hover:bg-gray-50 transition-colors`}>
                 Keep Order
               </button>
               <button onClick={() => handleCancel(showCancelConfirm)} disabled={cancellingId === showCancelConfirm}
-                className={`${textFont.className} flex-1 py-3 rounded-xl text-xs font-bold uppercase tracking-widest bg-red-500 text-white hover:bg-red-600 transition-colors disabled:opacity-50 flex items-center justify-center gap-2`}>
+                className={`${textFont.className} flex-1 py-3 px-4 rounded-xl text-xs font-bold uppercase tracking-widest bg-red-500 text-white hover:bg-red-600 transition-colors disabled:opacity-50 flex items-center justify-center gap-2`}>
                 {cancellingId === showCancelConfirm && <Loader2 size={13} className="animate-spin" />}
                 Submit Request
               </button>

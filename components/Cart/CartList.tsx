@@ -91,10 +91,10 @@ export default function CartList({ initialItems: items, isLoggedIn = false }: { 
   if (items.length === 0) return <EmptyCart />;
 
   return (
-    <div className="px-4 sm:px-12 lg:px-20 py-8 md:py-16">
-      <div className="max-w-6xl mx-auto flex flex-col lg:flex-row gap-8 lg:gap-12">
+    <div className="px-4 sm:px-8 lg:px-14 xl:px-20 py-8 md:py-14">
+      <div className="max-w-[1440px] mx-auto flex flex-col lg:flex-row gap-8 lg:gap-12 items-start">
         {/* Cart Items */}
-        <div className="flex-1">
+        <div className="flex-1 min-w-0 w-full">
           <div className="space-y-4">
             {displayItems.map(item => (
               <CartItem key={item.id} item={item as any} onUpdateQty={updateQty} onRemove={removeItem} />

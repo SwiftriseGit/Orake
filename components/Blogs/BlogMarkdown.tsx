@@ -32,7 +32,7 @@ function renderInlineMarkdown(text: string): ReactNode[] {
       return (
         <code
           key={idx}
-          className="px-1.5 py-0.5 rounded bg-gray-100 text-[#c25b5e] text-[0.9em] font-mono"
+          className="px-1.5 py-0.5 rounded bg-gray-100 text-[#c25b5e] text-[0.9em] font-mono break-all"
         >
           {part.slice(1, -1)}
         </code>
@@ -51,7 +51,7 @@ function renderInlineMarkdown(text: string): ReactNode[] {
               href={rawHref}
               target={isExternal ? "_blank" : undefined}
               rel={isExternal ? "noopener noreferrer" : undefined}
-              className="text-[#de3e4f] underline underline-offset-4 hover:text-[#15161b] transition-colors font-semibold"
+              className="text-[#de3e4f] underline underline-offset-4 hover:text-[#15161b] transition-colors font-semibold break-words"
             >
               {label}
             </a>
@@ -236,7 +236,7 @@ export default function BlogMarkdown({
               <img
                 src={block.url}
                 alt={block.alt || "Article illustration"}
-                className="w-full h-auto object-cover"
+                className="block w-full max-h-[540px] object-cover"
               />
               {block.alt && (
                 <figcaption className="px-4 py-2.5 text-xs text-gray-500">

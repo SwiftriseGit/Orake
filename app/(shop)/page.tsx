@@ -30,7 +30,7 @@ async function CollectionsSectionWrapper() {
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-white overflow-x-clip w-full relative">
+    <div className="min-h-dvh bg-white overflow-x-clip w-full relative">
       <HeroSection />
       <Suspense fallback={<ProductSkeleton />}>
         <CollectionsSectionWrapper />

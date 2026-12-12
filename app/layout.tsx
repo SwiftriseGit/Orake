@@ -19,9 +19,11 @@ export default function RootLayout({
       <head>
         <link rel="manifest" href="/manifest.json" />
       </head>
-      <body className="min-h-screen flex flex-col">
+      <body className="min-h-dvh flex flex-col">
         <Toaster
           position="top-right"
+          offset={{ top: 76, right: 16 }}
+          mobileOffset={{ top: 72, left: 16, right: 16 }}
           richColors
           closeButton
           toastOptions={{

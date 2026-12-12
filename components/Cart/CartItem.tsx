@@ -38,8 +38,7 @@ export default function CartItem({ item, onUpdateQty, onRemove }: CartItemProps)
               imageSrc.startsWith("http://") ||
               imageSrc.startsWith("https://")
             }
-            className="w-auto h-[120%] object-contain drop-shadow-md group-hover:scale-105 transition-transform duration-500" 
-            style={{ width: 'auto', height: 'auto' }} 
+            className="w-full h-full object-contain drop-shadow-md group-hover:scale-105 transition-transform duration-500" 
           />
         </Link>
 
@@ -58,7 +57,7 @@ export default function CartItem({ item, onUpdateQty, onRemove }: CartItemProps)
             
             <button 
               onClick={() => onRemove(item.id)} 
-              className="w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center text-[#de3e4f] bg-red-50 hover:bg-red-100 transition-colors rounded-full shrink-0 mt-[-4px] mr-[-4px]"
+              className="w-10 h-10 sm:w-9 sm:h-9 flex items-center justify-center text-[#de3e4f] bg-red-50 hover:bg-red-100 transition-colors rounded-full shrink-0 -mt-1 -mr-1"
               aria-label="Remove item"
             >
               <Trash2 size={15} />
@@ -66,12 +65,13 @@ export default function CartItem({ item, onUpdateQty, onRemove }: CartItemProps)
           </div>
 
           {/* Bottom: Qty & Price */}
-          <div className="flex items-end justify-between mt-4 sm:mt-auto">
+          <div className="flex items-end justify-between gap-2 mt-4 sm:mt-auto">
             {/* Quantity Controls */}
-            <div className="flex items-center border border-gray-200 rounded-full bg-white h-8 sm:h-9">
+            <div className="flex items-center border border-gray-200 rounded-full bg-white h-10 sm:h-9">
               <button 
-                onClick={() => onUpdateQty(item.id, -1)} 
-                className="w-8 sm:w-9 h-full flex items-center justify-center text-gray-400 hover:text-[#15161b] hover:bg-gray-50 rounded-l-full transition-colors"
+                onClick={() => onUpdateQty(item.id, -1)}
+                aria-label="Decrease quantity"
+                className="w-9 h-full flex items-center justify-center text-gray-400 hover:text-[#15161b] hover:bg-gray-50 rounded-l-full transition-colors"
               >
                 <Minus size={12} strokeWidth={2.5} />
               </button>
@@ -79,8 +79,9 @@ export default function CartItem({ item, onUpdateQty, onRemove }: CartItemProps)
                 {item.qty}
               </span>
               <button 
-                onClick={() => onUpdateQty(item.id, 1)} 
-                className="w-8 sm:w-9 h-full flex items-center justify-center text-gray-400 hover:text-[#15161b] hover:bg-gray-50 rounded-r-full transition-colors"
+                onClick={() => onUpdateQty(item.id, 1)}
+                aria-label="Increase quantity"
+                className="w-9 h-full flex items-center justify-center text-gray-400 hover:text-[#15161b] hover:bg-gray-50 rounded-r-full transition-colors"
               >
                 <Plus size={12} strokeWidth={2.5} />
               </button>

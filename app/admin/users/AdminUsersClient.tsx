@@ -242,7 +242,7 @@ export default function AdminUsersClient({
   ];
 
   return (
-    <div className="flex flex-col h-full gap-4">
+    <div className="flex flex-col lg:h-full gap-4">
       {/* HEADER */}
       <div className="shrink-0 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
@@ -252,7 +252,7 @@ export default function AdminUsersClient({
               {isFetching || isMutating ? "Updating…" : `${total} ${filters.status} user${total !== 1 ? "s" : ""}`}
             </p>
           </div>
-          <div className="flex gap-2 shrink-0">
+          <div className="flex flex-wrap gap-2 shrink-0">
             {statusTabs.map((tab) => (
               <button
                 key={tab.key}
@@ -270,14 +270,14 @@ export default function AdminUsersClient({
         </div>
 
         <div className="flex flex-wrap gap-2 items-center">
-          <div className="relative">
+          <div className="relative w-full sm:w-auto">
             <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
               placeholder="Name, email, phone…"
               value={searchValue}
               onChange={(e) => handleSearchChange(e.target.value)}
-              className={`${tx.className} bg-white border border-gray-200 pl-9 pr-8 py-2 rounded-xl text-sm text-[#15161b] placeholder-gray-400 focus:border-[#c25b5e] focus:outline-none w-52 sm:w-64`}
+              className={`${tx.className} bg-white border border-gray-200 pl-9 pr-8 py-2 rounded-xl text-sm text-[#15161b] placeholder-gray-400 focus:border-[#c25b5e] focus:outline-none w-full sm:w-64`}
             />
             {searchValue && (
               <button onClick={() => handleSearchChange("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
@@ -310,8 +310,8 @@ export default function AdminUsersClient({
       </div>
 
       {/* TABLE */}
-      <div className={`flex-1 min-h-0 bg-white rounded-2xl border border-gray-100 shadow-sm flex flex-col overflow-hidden transition-opacity ${isFetching ? "opacity-70" : "opacity-100"}`}>
-        <div className="flex-1 overflow-y-auto overflow-x-auto">
+      <div className={`lg:flex-1 lg:min-h-0 bg-white rounded-2xl border border-gray-100 shadow-sm flex flex-col overflow-hidden transition-opacity ${isFetching ? "opacity-70" : "opacity-100"}`}>
+        <div className="overflow-x-auto lg:flex-1 lg:overflow-y-auto">
           {users.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-40 gap-2">
               <p className={`${tx.className} text-sm text-gray-400`}>No users found</p>
@@ -330,7 +330,7 @@ export default function AdminUsersClient({
           ) : (
             <table className="w-full min-w-[640px]">
               <thead className="sticky top-0 z-10">
-                <tr className="bg-gray-50/90 backdrop-blur-sm border-b border-gray-100">
+                <tr className="bg-gray-50 border-b border-gray-100">
                   {["User", "Role", "Orders", "Status", "Joined", ""].map((h) => (
                     <th key={h} className={`${tx.className} text-left px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400 whitespace-nowrap`}>
                       {h}
@@ -350,10 +350,10 @@ export default function AdminUsersClient({
                             <Avatar user={user} />
                           </div>
                           <div className="min-w-0">
-                            <p className={`${tx.className} text-sm font-bold truncate max-w-[130px] ${mutedRow ? "line-through text-gray-400" : "text-[#15161b]"}`}>
+                            <p className={`${tx.className} text-sm font-bold truncate max-w-[140px] sm:max-w-[180px] xl:max-w-[240px] ${mutedRow ? "line-through text-gray-400" : "text-[#15161b]"}`}>
                               {user.name || "—"}
                             </p>
-                            <p className={`${tx.className} text-[11px] text-gray-400 truncate max-w-[130px]`}>{user.email}</p>
+                            <p className={`${tx.className} text-[11px] text-gray-400 truncate max-w-[140px] sm:max-w-[180px] xl:max-w-[240px]`}>{user.email}</p>
                           </div>
                         </div>
                       </td>
@@ -445,7 +445,7 @@ export default function AdminUsersClient({
       {/* BLOCK CONFIRM */}
       {confirmBlock && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={() => setConfirmBlock(null)}>
-          <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-6" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-2xl w-full max-w-sm max-h-[90dvh] overflow-y-auto modal-scroll shadow-2xl p-5 sm:p-6" onClick={(e) => e.stopPropagation()}>
             <div className="w-12 h-12 rounded-2xl bg-red-100 flex items-center justify-center mx-auto mb-4">
               <ShieldAlert size={22} className="text-red-500" />
             </div>
@@ -457,9 +457,9 @@ export default function AdminUsersClient({
               <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 overflow-hidden ${!confirmBlock.image ? "bg-gradient-to-br from-[#c25b5e] to-[#de3e4f]" : "bg-gray-100"}`}>
                 <Avatar user={confirmBlock} />
               </div>
-              <div>
-                <p className={`${tx.className} text-sm font-bold text-[#15161b]`}>{confirmBlock.name}</p>
-                <p className={`${tx.className} text-xs text-gray-400`}>{confirmBlock.email}</p>
+              <div className="min-w-0">
+                <p className={`${tx.className} text-sm font-bold text-[#15161b] truncate`}>{confirmBlock.name}</p>
+                <p className={`${tx.className} text-xs text-gray-400 break-all`}>{confirmBlock.email}</p>
               </div>
             </div>
             <div className="flex gap-3">
@@ -482,7 +482,7 @@ export default function AdminUsersClient({
       {/* ROLE CHANGE CONFIRM */}
       {confirmRoleChange && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={() => setConfirmRoleChange(null)}>
-          <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-6" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-2xl w-full max-w-sm max-h-[90dvh] overflow-y-auto modal-scroll shadow-2xl p-5 sm:p-6" onClick={(e) => e.stopPropagation()}>
             <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-4 ${confirmRoleChange.makeAdmin ? "bg-indigo-100 text-indigo-600" : "bg-amber-100 text-amber-700"}`}>
               {confirmRoleChange.makeAdmin ? <UserPlus size={22} /> : <UserMinus size={22} />}
             </div>
@@ -498,9 +498,9 @@ export default function AdminUsersClient({
               <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 overflow-hidden ${!confirmRoleChange.user.image ? "bg-gradient-to-br from-[#c25b5e] to-[#de3e4f]" : "bg-gray-100"}`}>
                 <Avatar user={confirmRoleChange.user} />
               </div>
-              <div>
-                <p className={`${tx.className} text-sm font-bold text-[#15161b]`}>{confirmRoleChange.user.name}</p>
-                <p className={`${tx.className} text-xs text-gray-400`}>{confirmRoleChange.user.email}</p>
+              <div className="min-w-0">
+                <p className={`${tx.className} text-sm font-bold text-[#15161b] truncate`}>{confirmRoleChange.user.name}</p>
+                <p className={`${tx.className} text-xs text-gray-400 break-all`}>{confirmRoleChange.user.email}</p>
               </div>
             </div>
             <div className="flex gap-3">
@@ -538,14 +538,14 @@ export default function AdminUsersClient({
       {/* USER DETAIL DRAWER */}
       {viewUser && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-end" onClick={() => setViewUser(null)}>
-          <div className="bg-white w-full max-w-md h-full overflow-y-auto shadow-2xl flex flex-col" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 sticky top-0 bg-white z-10">
+          <div className="bg-white w-[min(100vw,28rem)] max-w-md h-dvh overflow-y-auto modal-scroll shadow-2xl flex flex-col" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 sticky top-0 bg-white z-10">
               <h3 className={`${tf.className} text-lg uppercase tracking-wide text-[#15161b]`}>User Profile</h3>
               <button onClick={() => setViewUser(null)} className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400 hover:text-[#15161b]">
                 <X size={16} />
               </button>
             </div>
-            <div className="p-6 flex-1 space-y-5">
+            <div className="p-5 sm:p-6 flex-1 space-y-5">
               <div className="flex items-center gap-4">
                 <div className={`w-16 h-16 rounded-2xl overflow-hidden flex items-center justify-center shrink-0 ${!viewUser.image ? "bg-gradient-to-br from-[#c25b5e] to-[#de3e4f]" : "bg-gray-100"}`}>
                   <Avatar user={viewUser} />
@@ -600,7 +600,7 @@ export default function AdminUsersClient({
                 <p className={`${tx.className} text-[10px] font-mono text-gray-500 break-all select-all`}>{viewUser._id?.toString()}</p>
               </div>
             </div>
-            <div className="p-6 border-t border-gray-100 sticky bottom-0 bg-white space-y-2.5">
+            <div className="p-5 sm:p-6 border-t border-gray-100 sticky bottom-0 bg-white space-y-2.5">
               {canManageAdmins &&
                 !viewUser.isDelete &&
                 !isSuperAdminRole(viewUser.role) &&

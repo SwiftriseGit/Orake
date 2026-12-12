@@ -229,7 +229,7 @@ export default function AdminOrdersClient({
   const modalStage = viewOrder ? getOrderFulfillmentStage(viewOrder) : null;
 
   return (
-    <div className="flex flex-col h-full gap-4">
+    <div className="flex flex-col lg:h-full gap-4">
       <div className="shrink-0 space-y-3">
         <div>
           <h1 className={`${tf.className} text-2xl md:text-3xl uppercase tracking-wide text-[#15161b]`}>Orders</h1>
@@ -237,8 +237,8 @@ export default function AdminOrdersClient({
             {isFetching || isMutating ? "Updating…" : `${total} order${total !== 1 ? "s" : ""}`}
           </p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative max-w-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="relative w-full sm:w-72 lg:w-80 shrink-0">
             <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
@@ -253,7 +253,7 @@ export default function AdminOrdersClient({
               </button>
             )}
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 flex-1">
             {FULFILLMENT_TABS.map((tab) => {
               const Icon = tab.icon;
               return (
@@ -275,8 +275,8 @@ export default function AdminOrdersClient({
         </div>
       </div>
 
-      <div className={`flex-1 min-h-0 bg-white rounded-2xl border border-gray-100 shadow-sm flex flex-col overflow-hidden transition-opacity ${isFetching ? "opacity-70" : "opacity-100"}`}>
-        <div className="flex-1 overflow-y-auto overflow-x-auto">
+      <div className={`lg:flex-1 lg:min-h-0 bg-white rounded-2xl border border-gray-100 shadow-sm flex flex-col overflow-hidden transition-opacity ${isFetching ? "opacity-70" : "opacity-100"}`}>
+        <div className="overflow-x-auto lg:flex-1 lg:overflow-y-auto">
           {orders.length === 0 ? (
             <div className="flex items-center justify-center h-40">
               <p className={`${tx.className} text-sm text-gray-400`}>No orders found</p>
@@ -284,7 +284,7 @@ export default function AdminOrdersClient({
           ) : (
             <table className="w-full min-w-[640px]">
               <thead className="sticky top-0 z-10">
-                <tr className="bg-gray-50/90 backdrop-blur-sm border-b border-gray-100">
+                <tr className="bg-gray-50 border-b border-gray-100">
                   {["Order #", "Customer", "Items", "Total", "Tracking", "Date", ""].map((h) => (
                     <th key={h} className={`${tx.className} text-left px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400 whitespace-nowrap`}>
                       {h}
@@ -310,18 +310,18 @@ export default function AdminOrdersClient({
                         </span>
                       </td>
                       <td className="px-5 py-3">
-                        <p className={`${tx.className} text-sm font-semibold text-[#15161b]`}>{order.customerName || "Unknown"}</p>
-                        <p className={`${tx.className} text-[11px] text-gray-400`}>{order.customerEmail}</p>
+                        <p className={`${tx.className} text-sm font-semibold text-[#15161b] truncate max-w-[160px] xl:max-w-[240px]`}>{order.customerName || "Unknown"}</p>
+                        <p className={`${tx.className} text-[11px] text-gray-400 truncate max-w-[160px] xl:max-w-[240px]`}>{order.customerEmail}</p>
                       </td>
-                      <td className={`${tx.className} px-5 py-3 text-xs text-gray-500`}>
+                      <td className={`${tx.className} px-5 py-3 text-xs text-gray-500 whitespace-nowrap`}>
                         {order.orderItems?.length} item{order.orderItems?.length !== 1 ? "s" : ""}
                       </td>
-                      <td className={`${tx.className} px-5 py-3 text-sm font-bold text-[#15161b]`}>
+                      <td className={`${tx.className} px-5 py-3 text-sm font-bold text-[#15161b] whitespace-nowrap`}>
                         ₹{order.totalPrice?.toLocaleString("en-IN")}
                       </td>
                       <td className="px-5 py-3">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className={`${tx.className} text-[9px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full flex items-center gap-1 w-fit ${badge.color}`}>
+                          <span className={`${tx.className} text-[9px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full flex items-center gap-1 w-fit whitespace-nowrap ${badge.color}`}>
                             <StageIcon size={9} /> {badge.label}
                           </span>
                           {order.cancellationStatus === "PENDING" && (
@@ -367,8 +367,8 @@ export default function AdminOrdersClient({
 
       {viewOrder && modalStage && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={() => setViewOrder(null)}>
-          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="sticky top-0 bg-white px-6 py-4 border-b border-gray-100 flex items-center justify-between z-10">
+          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto modal-scroll shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 bg-white px-5 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between z-10">
               <div>
                 <h3 className={`${tf.className} text-xl uppercase tracking-wide text-[#15161b]`}>Order Details</h3>
                 <p className={`${tx.className} text-xs text-[#c25b5e] font-mono font-bold mt-0.5`}>
@@ -379,8 +379,8 @@ export default function AdminOrdersClient({
                 <X size={16} />
               </button>
             </div>
-            <div className="p-6 space-y-5">
-              <div className="grid grid-cols-2 gap-4 bg-gray-50 rounded-2xl p-4">
+            <div className="p-5 sm:p-6 space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 rounded-2xl p-4">
                 <div>
                   <p className={`${tx.className} text-[10px] text-gray-400 uppercase tracking-widest mb-1`}>Customer</p>
                   <p className={`${tx.className} text-sm font-bold text-[#15161b]`}>{viewOrder.customerName || "Unknown"}</p>
@@ -420,7 +420,7 @@ export default function AdminOrdersClient({
               </div>
 
               {/* Payment Summary */}
-              <div className="flex items-center justify-between p-3.5 bg-gray-50 rounded-xl">
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 bg-gray-50 rounded-xl">
                 <div>
                   <p className={`${tx.className} text-[10px] text-gray-400 uppercase tracking-widest`}>
                     Payment Method: <span className="font-bold text-[#15161b]">Razorpay Online</span>
@@ -436,7 +436,7 @@ export default function AdminOrdersClient({
 
               {/* Cancellation Request Notice */}
               {viewOrder.cancellationStatus === "PENDING" && (
-                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-center justify-between gap-3">
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <p className={`${tx.className} text-xs font-bold uppercase tracking-wider text-amber-800`}>
                       Customer Requested Cancellation
@@ -472,18 +472,18 @@ export default function AdminOrdersClient({
                       </a>
                     )}
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2">
                     <input
                       type="url"
                       placeholder="https://track.courier.com/12345"
                       value={trackingInput}
                       onChange={(e) => setTrackingInput(e.target.value)}
-                      className={`${tx.className} flex-1 bg-white border border-gray-200 px-3 py-2 rounded-xl text-xs placeholder-gray-400 focus:border-[#c25b5e] focus:outline-none`}
+                      className={`${tx.className} w-full min-w-0 flex-1 bg-white border border-gray-200 px-3 py-2 rounded-xl text-xs placeholder-gray-400 focus:border-[#c25b5e] focus:outline-none`}
                     />
                     <button
                       disabled={trackingMutation.isPending}
                       onClick={() => trackingMutation.mutate({ id: viewOrder._id, link: trackingInput })}
-                      className={`${tx.className} px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider bg-[#15161b] text-white hover:bg-[#c25b5e] transition-colors disabled:opacity-50 shrink-0`}
+                      className={`${tx.className} px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider bg-[#15161b] text-white hover:bg-[#c25b5e] transition-colors disabled:opacity-50 shrink-0 w-full sm:w-auto`}
                     >
                       {trackingMutation.isPending ? "Saving…" : "Save Link"}
                     </button>
@@ -525,7 +525,7 @@ export default function AdminOrdersClient({
                       <XCircle size={13} /> Cancel &amp; Refund via Razorpay
                     </button>
                   ) : (
-                    <div className="flex items-center justify-between gap-2 bg-red-50 p-3 rounded-xl border border-red-200">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-red-50 p-3 rounded-xl border border-red-200">
                       <span className={`${tx.className} text-xs text-red-700 font-semibold`}>Initiate Razorpay refund of ₹{viewOrder.totalPrice}?</span>
                       <div className="flex gap-2">
                         <button

@@ -35,7 +35,7 @@ export default function OrderSuccessModal({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center px-3 sm:px-6 py-4 sm:py-6 bg-black/60 backdrop-blur-md">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center px-3 sm:px-6 py-4 sm:py-6 bg-black/60 backdrop-blur-md">
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -51,13 +51,14 @@ export default function OrderSuccessModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="relative z-10 w-full max-w-[480px] bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col p-8 sm:p-10 text-center"
+            className="relative z-10 w-full max-w-[480px] max-h-[90dvh] overflow-y-auto modal-scroll bg-white rounded-2xl sm:rounded-3xl shadow-2xl flex flex-col p-6 sm:p-10 text-center"
           >
             {/* Close button */}
             <div className="absolute top-3 right-3 z-50">
               <button
                 onClick={onClose}
-                className="text-gray-400 hover:text-gray-800 hover:bg-gray-100 p-1.5 rounded-full transition-colors"
+                aria-label="Close success dialog"
+                className="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-gray-800 hover:bg-gray-100 rounded-full transition-colors"
               >
                 <X size={20} />
               </button>

@@ -40,15 +40,15 @@ export default function AccountTabs({
   const [activeTab, setActiveTab] = useState("profile");
 
   return (
-    <div className="px-6 sm:px-12 lg:px-20 py-12 md:py-16">
-      <div className="max-w-4xl mx-auto">
+    <div className="px-4 sm:px-8 lg:px-14 xl:px-20 py-8 sm:py-12 md:py-16">
+      <div className="max-w-5xl mx-auto">
         {/* Tabs */}
-        <div className="flex flex-wrap gap-2 mb-8 border-b border-gray-200 pb-4">
+        <div className="flex items-center gap-2 mb-6 sm:mb-8 border-b border-gray-200 pb-4 overflow-x-auto sm:flex-wrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {tabs.map(tab => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`${textFont.className} flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all ${
+              className={`${textFont.className} shrink-0 whitespace-nowrap flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all ${
                 activeTab === tab.id
                   ? "bg-[#15161b] text-white"
                   : "bg-gray-100 text-gray-500 hover:bg-gray-200"
