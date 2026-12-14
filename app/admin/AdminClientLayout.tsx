@@ -12,6 +12,7 @@ import { authClient } from "@/lib/auth-client";
 import {
   adminStatsQueryOptions,
   adminOrdersQueryOptions,
+  adminTodayLabelsSummaryQueryOptions,
   adminCancellationsQueryOptions,
   adminProductsQueryOptions,
   adminBlogsQueryOptions,
@@ -78,6 +79,7 @@ export default function AdminClientLayout({
       safePrefetch(
         queryClient.query(adminOrdersQueryOptions({ page: 1, fulfillment: "all", limit: 8 }))
       );
+      safePrefetch(queryClient.query(adminTodayLabelsSummaryQueryOptions()));
     } else if (href === "/admin/cancellations") {
       safePrefetch(
         queryClient.query(adminCancellationsQueryOptions({ page: 1, filter: "all", limit: 8 }))

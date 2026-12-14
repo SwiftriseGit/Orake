@@ -8,6 +8,7 @@ import {
   CANCELLATION_WINDOW_MS,
   canRequestOrderCancellation,
   getOrderFulfillmentStage,
+  hasPrintedShippingLabel,
   isOrderCancelled,
   isOrderDispatched,
   isWithinCancellationWindow,
@@ -41,6 +42,8 @@ export function serializeTrackedOrder(order: any) {
     isPaid: Boolean(order.isPaid),
     paidAt: order.paidAt || null,
     dispatchedAt: order.dispatchedAt || null,
+    shippingLabelPrintedAt: order.shippingLabelPrintedAt || null,
+    shippingLabelPrintCount: order.shippingLabelPrintCount ?? 0,
     isCancelled: isOrderCancelled(order),
     cancellationStatus: order.cancellationStatus || (isOrderCancelled(order) ? "APPROVED" : "NONE"),
     cancelReason: order.cancelReason || "",
@@ -84,6 +87,9 @@ export function getCancellationIneligibleReason(order: any): string | null {
   if (isOrderCancelled(order)) return "This order is already cancelled.";
   if (isOrderDispatched(order)) {
     return "This order has already been dispatched and cannot be cancelled.";
+  }
+  if (hasPrintedShippingLabel(order)) {
+    return "Your order is packed and ready for dispatch, so cancellation is no longer available.";
   }
 
   const cancelStatus = order.cancellationStatus || "NONE";
@@ -135,6 +141,16 @@ export async function submitCancellationRequest(orderId: string, rawReason?: str
         },
         {
           $or: [{ dispatchedAt: { $exists: false } }, { dispatchedAt: null }],
+        },
+        {
+          $or: [
+            { shippingLabelPrintCount: { $exists: false } },
+            { shippingLabelPrintCount: null },
+            { shippingLabelPrintCount: { $lte: 0 } },
+          ],
+        },
+        {
+          $or: [{ shippingLabelPrintedAt: { $exists: false } }, { shippingLabelPrintedAt: null }],
         },
         {
           $or: [

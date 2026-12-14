@@ -10,6 +10,7 @@ import {
   canRequestOrderCancellation,
   formatRemainingCancellationTime,
   getOrderFulfillmentStage,
+  hasPrintedShippingLabel,
   isWithinCancellationWindow,
   type CancellationStatus,
   type DerivedOrderStage,
@@ -49,6 +50,8 @@ interface Order {
   totalPrice: number;
   status?: string;
   dispatchedAt?: string;
+  shippingLabelPrintedAt?: string;
+  shippingLabelPrintCount?: number;
   isCancelled?: boolean;
   cancellationStatus?: CancellationStatus;
   cancelReason?: string;
@@ -85,6 +88,9 @@ function getOrderSummaryBadge(order: Order) {
     return { label: "Cancel Requested", cls: "bg-amber-100 text-amber-800" };
   }
   const stage = getOrderFulfillmentStage(order);
+  if (stage === "preparing" && hasPrintedShippingLabel(order)) {
+    return { label: "Ready to Dispatch", cls: "bg-indigo-100 text-indigo-700" };
+  }
   return STAGE_BADGE[stage];
 }
 
@@ -191,6 +197,7 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
               const stageBadge = getOrderSummaryBadge(order);
               const cancelStatus = order.cancellationStatus || "NONE";
               const eligibleToCancel = nowMs !== null && canRequestOrderCancellation(order, nowMs);
+              const labelPrinted = hasPrintedShippingLabel(order);
               const remainingWindow = nowMs !== null ? formatRemainingCancellationTime(order, nowMs) : "";
               const windowExpired = nowMs !== null && !isWithinCancellationWindow(order, nowMs);
 
@@ -329,7 +336,9 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
                             <div className="mt-2.5 bg-blue-50 rounded-xl p-3 flex items-center gap-2.5">
                               <Package size={14} className="text-blue-600 shrink-0" />
                               <p className={`${textFont.className} text-xs text-blue-700`}>
-                                Order confirmed &amp; preparing for dispatch (delivery within 7 days).
+                                {labelPrinted
+                                  ? "Order packed & ready for dispatch (delivery within 7 days)."
+                                  : "Order confirmed & preparing for dispatch (delivery within 7 days)."}
                               </p>
                             </div>
                           )}
@@ -420,6 +429,14 @@ export default function OrdersTab({ initialOrders = [] }: OrdersTabProps) {
                               className={`${textFont.className} flex-1 sm:flex-none flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-widest text-red-500 border border-red-200 bg-red-50 hover:bg-red-100 py-2.5 px-4 rounded-xl transition-colors`}
                             >
                               <XCircle size={13} /> Cancel ({remainingWindow} left)
+                            </button>
+                          ) : labelPrinted ? (
+                            <button
+                              disabled
+                              title="Your order is packed and ready for dispatch — cancellation is closed."
+                              className={`${textFont.className} flex-1 sm:flex-none flex items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-widest text-indigo-700 border border-indigo-200 bg-indigo-50 py-2.5 px-4 rounded-xl cursor-not-allowed`}
+                            >
+                              <Package size={13} /> Ready to Dispatch · Cancel Closed
                             </button>
                           ) : windowExpired ? (
                             <button

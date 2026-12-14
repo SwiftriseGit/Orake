@@ -87,18 +87,58 @@ export async function verifyPayment(
       return { success: false, error: "Order ID mismatch during payment verification" };
     }
 
-    await Order.findOneAndUpdate(
-      { _id: dbOrderId, isPaid: false },
+    if (existingOrder.isCancelled) {
+      return { success: false, error: "This order has been cancelled." };
+    }
+
+    // Idempotent fast-path if webhook or an earlier verify call already confirmed this order
+    if (existingOrder.isPaid) {
+      return { success: true, alreadyVerified: true };
+    }
+
+    // Verify live payment status, currency, and exact INR amount with Razorpay gateway
+    const livePayment = await razorpay.payments.fetch(razorpay_payment_id);
+    if (
+      !livePayment ||
+      livePayment.order_id !== razorpay_order_id ||
+      livePayment.currency !== "INR"
+    ) {
+      return { success: false, error: "Payment verification mismatch with Razorpay gateway" };
+    }
+
+    const expectedPaise = Math.round(Number(existingOrder.totalPrice || 0) * 100);
+    if (Number(livePayment.amount) !== expectedPaise) {
+      return { success: false, error: "Paid amount does not match order total" };
+    }
+
+    if (livePayment.status !== "captured" && livePayment.status !== "authorized") {
+      return {
+        success: false,
+        error: `Payment was not completed (gateway status: ${livePayment.status}).`,
+      };
+    }
+
+    const claimed = await Order.findOneAndUpdate(
+      { _id: dbOrderId, isPaid: false, isCancelled: { $ne: true } },
       {
         $set: {
           isPaid: true,
           paidAt: new Date(),
           "paymentResult.paymentId": razorpay_payment_id,
-          "paymentResult.status": "paid",
+          "paymentResult.status": livePayment.status === "captured" ? "paid" : "authorized",
           "paymentResult.update_time": new Date().toISOString(),
         },
-      }
+      },
+      { new: true }
     );
+
+    if (!claimed) {
+      const latest = await Order.findById(dbOrderId).lean();
+      if (latest?.isPaid) {
+        return { success: true, alreadyVerified: true };
+      }
+      return { success: false, error: "Order could not be confirmed." };
+    }
 
     await clearCart();
     await sendConfirmedOrderEmailOnce(dbOrderId);
@@ -109,7 +149,10 @@ export async function verifyPayment(
     revalidatePath("/account");
     revalidatePath("/cart");
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message };
+  } catch (error: unknown) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Payment verification failed",
+    };
   }
 }

@@ -16,8 +16,8 @@ export const r2Client = new S3Client({
   },
 });
 
-export const R2_BUCKET = process.env.R2_BUCKET_NAME || "javarag";
-export const R2_PREFIX = (process.env.R2_FOLDER_PREFIX || "orake").replace(
+export const R2_BUCKET = process.env.R2_BUCKET_NAME || "orake";
+export const R2_PREFIX = (process.env.R2_FOLDER_PREFIX || "2027").replace(
   /\/+$/,
   ""
 );

@@ -12,7 +12,19 @@ import {
   sendTrackingUpdatedEmail,
 } from "@/lib/mailer";
 import { buildTrackOrderPath, getAppBaseUrl } from "@/lib/order-tracking";
-import { isOrderDispatched } from "@/lib/order-state";
+import {
+  COURIER_PRESET_OPTIONS,
+  getShippingLabelIneligibleReason,
+  hasPrintedShippingLabel,
+  isOrderCancelled,
+  isOrderDispatched,
+} from "@/lib/order-state";
+import {
+  ELIGIBLE_SHIPPING_LABEL_MONGO_MATCH,
+  UNPRINTED_LABEL_MONGO_MATCH,
+  getAdminOrdersByIds,
+} from "@/lib/data/admin-orders";
+import { ObjectId } from "mongodb";
 
 function getOrderEmail(order: any): string {
   return order?.customerEmail || order?.guestEmail || order?.shippingAddress?.email || "";
@@ -117,6 +129,123 @@ export async function markOrderDispatched(id: string) {
   await Order.findByIdAndUpdate(id, { $set: { dispatchedAt } });
   revalidateOrderAdminCaches();
   return { success: true, dispatchedAt: dispatchedAt.toISOString() };
+}
+
+export async function updateOrderCourierDetails(
+  id: string,
+  courierNameInput: string,
+  courierTrackingNumberInput: string = ""
+) {
+  await requireAdmin();
+  if (!ObjectId.isValid(id)) {
+    return { success: false, error: "Invalid order ID." };
+  }
+
+  await connectDB();
+
+  const existing = (await Order.findById(id).lean()) as Record<string, unknown> | null;
+  if (!existing) {
+    return { success: false, error: "Order not found." };
+  }
+  if (isOrderCancelled(existing as Parameters<typeof isOrderCancelled>[0])) {
+    return { success: false, error: "Cannot update courier info on a cancelled order." };
+  }
+
+  const trimmedCourier = courierNameInput.trim().slice(0, 60);
+  const trimmedTracking = courierTrackingNumberInput.trim().slice(0, 80);
+
+  if (
+    trimmedCourier &&
+    !COURIER_PRESET_OPTIONS.includes(trimmedCourier as (typeof COURIER_PRESET_OPTIONS)[number]) &&
+    trimmedCourier.length < 2
+  ) {
+    return { success: false, error: "Courier name must be at least 2 characters." };
+  }
+
+  await Order.findByIdAndUpdate(id, {
+    $set: {
+      courierName: trimmedCourier,
+      courierTrackingNumber: trimmedTracking,
+    },
+  });
+
+  revalidateOrderAdminCaches();
+  return {
+    success: true,
+    courierName: trimmedCourier,
+    courierTrackingNumber: trimmedTracking,
+  };
+}
+
+export async function recordShippingLabelPrints(input: {
+  orderIds: string[];
+  requestId: string;
+  allowReprint?: boolean;
+}) {
+  await requireAdmin();
+  const cleanRequestId = (input.requestId || "").trim();
+  if (!cleanRequestId || cleanRequestId.length > 100) {
+    return { success: false, error: "Invalid print request identifier." };
+  }
+
+  const uniqueIds = Array.from(
+    new Set(
+      (input.orderIds || [])
+        .map((id) => id.trim())
+        .filter((id) => ObjectId.isValid(id))
+    )
+  );
+
+  if (uniqueIds.length === 0) {
+    return { success: false, error: "No valid order IDs provided to record." };
+  }
+
+  await connectDB();
+
+  // Always verify eligibility from fresh database docs — never trust frontend flags
+  const freshOrders = await getAdminOrdersByIds(uniqueIds);
+  const eligibleObjectIds = freshOrders
+    .filter(
+      (order) =>
+        getShippingLabelIneligibleReason(order) === null &&
+        (input.allowReprint || !hasPrintedShippingLabel(order))
+    )
+    .map((order) => new ObjectId(order._id));
+
+  if (eligibleObjectIds.length === 0) {
+    return {
+      success: false,
+      error: "No unprinted eligible orders left to mark as printed.",
+    };
+  }
+
+  const printedAt = new Date();
+  const mongoGuard: Record<string, unknown> = {
+    _id: { $in: eligibleObjectIds },
+    ...ELIGIBLE_SHIPPING_LABEL_MONGO_MATCH,
+    lastLabelPrintRequestId: { $ne: cleanRequestId },
+  };
+  if (!input.allowReprint) {
+    Object.assign(mongoGuard, UNPRINTED_LABEL_MONGO_MATCH);
+  }
+
+  const updateResult = await Order.updateMany(mongoGuard, {
+    $inc: { shippingLabelPrintCount: 1 },
+    $set: {
+      shippingLabelPrintedAt: printedAt,
+      lastLabelPrintRequestId: cleanRequestId,
+    },
+  });
+
+  revalidateOrderAdminCaches();
+
+  return {
+    success: true,
+    printedCount: updateResult.modifiedCount,
+    eligibleCount: eligibleObjectIds.length,
+    printedAt: printedAt.toISOString(),
+    eligibleOrderIds: eligibleObjectIds.map((oid) => oid.toString()),
+  };
 }
 
 export type ApproveRefundResult =

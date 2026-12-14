@@ -36,7 +36,7 @@ function buildRefundOrderQuery(refund: any) {
 
 async function handlePaidOrder(razorpayOrderId: string, razorpayPaymentId?: string) {
   const order = await Order.findOneAndUpdate(
-    { "paymentResult.id": razorpayOrderId, isPaid: false },
+    { "paymentResult.id": razorpayOrderId, isPaid: false, isCancelled: { $ne: true } },
     {
       $set: {
         isPaid: true,

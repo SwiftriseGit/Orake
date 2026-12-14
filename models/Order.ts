@@ -53,6 +53,14 @@ export interface IOrder {
         processedAt?: Date;
         failedReason?: string;
     };
+    isDelivered?: boolean;
+    status?: string;
+    shippingLabelPrintedAt?: Date;
+    shippingLabelPrintCount?: number;
+    lastLabelPrintRequestId?: string;
+    courierName?: string;
+    courierTrackingNumber?: string;
+    idempotencyKey?: string;
 }
 
 const OrderSchema = new Schema<IOrder>({
@@ -135,8 +143,25 @@ const OrderSchema = new Schema<IOrder>({
         initiatedAt: { type: Date },
         processedAt: { type: Date },
         failedReason: { type: String }
-    }
+    },
+    isDelivered: { type: Boolean, required: false },
+    status: { type: String, required: false },
+    shippingLabelPrintedAt: { type: Date, required: false },
+    shippingLabelPrintCount: { type: Number, default: 0 },
+    lastLabelPrintRequestId: { type: String, required: false },
+    courierName: { type: String, required: false },
+    courierTrackingNumber: { type: String, required: false },
+    idempotencyKey: { type: String, required: false }
 }, { timestamps: true });
+
+OrderSchema.index({ createdAt: -1, isPaid: 1 });
+OrderSchema.index(
+    { idempotencyKey: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { idempotencyKey: { $type: "string" } },
+    }
+);
 
 OrderSchema.pre("save", async function () {
     // Generate sequential orderNumber if this is a new order

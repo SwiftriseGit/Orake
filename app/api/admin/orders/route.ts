@@ -15,6 +15,8 @@ export async function GET(req: NextRequest) {
   const filters = normalizeOrderFilters({
     search: searchParams.get("search") || "",
     fulfillment: normalizeFulfillmentFilter(searchParams.get("fulfillment")),
+    dateFrom: searchParams.get("dateFrom") || "",
+    dateTo: searchParams.get("dateTo") || "",
     page: Number(searchParams.get("page") || 1),
     limit: Number(searchParams.get("limit") || 8),
   });

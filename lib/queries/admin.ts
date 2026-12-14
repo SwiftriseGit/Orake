@@ -1,9 +1,10 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { AdminStats } from "@/lib/data/admin-stats";
-import type { AdminOrder, OrderFilters } from "@/lib/data/admin-orders";
+import type { AdminOrder, OrderFilters, TodayLabelSummary } from "@/lib/data/admin-orders";
 import {
   normalizeCancellationFilterValue,
   normalizeFulfillmentFilter,
+  normalizeOrderDateRange,
   type CancellationFilters,
 } from "@/lib/order-state";
 import type { AdminProduct, ProductFilters } from "@/lib/data/admin-products";
@@ -15,6 +16,14 @@ export interface AdminOrdersResponse {
   total: number;
   totalPages: number;
   page: number;
+}
+
+export interface AdminOrderDetailResponse {
+  order: AdminOrder;
+  labelEligibility: {
+    eligible: boolean;
+    reason: string | null;
+  };
 }
 
 export interface AdminProductsResponse {
@@ -41,9 +50,12 @@ export interface AdminBlogsResponse {
 export function normalizeOrderFilters(filters: OrderFilters = {}) {
   const page = Number(filters.page);
   const limit = Number(filters.limit);
+  const { dateFrom, dateTo } = normalizeOrderDateRange(filters.dateFrom, filters.dateTo);
   return {
     search: filters.search?.trim() || "",
     fulfillment: normalizeFulfillmentFilter(filters.fulfillment),
+    dateFrom,
+    dateTo,
     page: Number.isFinite(page) && page > 0 ? page : 1,
     limit: Number.isFinite(limit) && limit > 0 ? limit : 8,
   };
@@ -104,6 +116,8 @@ export const adminKeys = {
   ordersRoot: () => ["admin", "orders"] as const,
   orders: (filters: OrderFilters = {}) =>
     ["admin", "orders", normalizeOrderFilters(filters)] as const,
+  orderDetail: (id: string) => ["admin", "orders", "detail", id] as const,
+  todayLabelsSummary: () => ["admin", "orders", "labels-summary"] as const,
   cancellationsRoot: () => ["admin", "cancellations"] as const,
   cancellations: (filters: CancellationFilters = {}) =>
     ["admin", "cancellations", normalizeCancellationFilters(filters)] as const,
@@ -141,12 +155,31 @@ export const adminOrdersQueryOptions = (filters: OrderFilters = {}) => {
     page: String(normalized.page),
     limit: String(normalized.limit),
   });
+  if (normalized.dateFrom) params.set("dateFrom", normalized.dateFrom);
+  if (normalized.dateTo) params.set("dateTo", normalized.dateTo);
   return queryOptions({
     queryKey: adminKeys.orders(normalized),
     queryFn: () => fetchJson<AdminOrdersResponse>(`/api/admin/orders?${params.toString()}`),
     staleTime: 15 * 1000,
   });
 };
+
+export const adminOrderDetailQueryOptions = (id: string) =>
+  queryOptions({
+    queryKey: adminKeys.orderDetail(id),
+    queryFn: () =>
+      fetchJson<AdminOrderDetailResponse>(`/api/admin/orders/${encodeURIComponent(id)}`),
+    staleTime: 0,
+    enabled: Boolean(id),
+  });
+
+export const adminTodayLabelsSummaryQueryOptions = () =>
+  queryOptions({
+    queryKey: adminKeys.todayLabelsSummary(),
+    queryFn: () => fetchJson<TodayLabelSummary>("/api/admin/orders/labels/summary"),
+    staleTime: 10 * 1000,
+    refetchOnWindowFocus: true,
+  });
 
 export const adminCancellationsQueryOptions = (filters: CancellationFilters = {}) => {
   const normalized = normalizeCancellationFilters(filters);

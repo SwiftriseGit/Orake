@@ -46,7 +46,7 @@ export function formatBlogDateLabel(value?: string | Date | null): string {
 }
 
 const DEFAULT_BLOG_IMAGE_URL =
-  "/api/r2/orake/blogs/532944a2-a22b-498b-a2e4-64ad854a1271.png";
+  "/api/r2/2027/blogs/532944a2-a22b-498b-a2e4-64ad854a1271.png";
 
 export function getBlogImageUrl(
   image?: { publicId?: string; url?: string } | string | null

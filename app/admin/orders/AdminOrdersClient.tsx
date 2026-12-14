@@ -1,7 +1,20 @@
 "use client";
 import { useState, useEffect } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, Eye, Package, Truck, Clock, X, ExternalLink, XCircle } from "lucide-react";
+import {
+  Search,
+  Eye,
+  Package,
+  Truck,
+  Clock,
+  X,
+  ExternalLink,
+  XCircle,
+  Printer,
+  CheckSquare,
+  Loader2,
+  Calendar,
+} from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
 import { adminTitleFont as tf, adminTextFont as tx } from "@/lib/fonts";
@@ -12,18 +25,29 @@ import {
 } from "@/actions/admin-orders";
 import type { AdminOrder, OrderFilters } from "@/lib/data/admin-orders";
 import {
+  getIstDateKey,
   getOrderFulfillmentStage,
+  getOrderPaymentLabel,
+  getShippingLabelIneligibleReason,
+  hasPrintedShippingLabel,
+  isEligibleForShippingLabel,
   type DerivedOrderStage,
   type FulfillmentFilter,
 } from "@/lib/order-state";
 import {
   adminKeys,
   adminOrdersQueryOptions,
+  adminTodayLabelsSummaryQueryOptions,
   normalizeOrderFilters,
 } from "@/lib/queries/admin";
 import { useDebouncedCallback } from "@/hooks/useDebounce";
 import Pagination from "@/components/admin/Pagination";
 import { AdminTableSkeleton } from "@/components/admin/AdminSkeletons";
+import {
+  BulkLabelPrintModal,
+  SingleLabelPrintModal,
+  type BulkPdfSession,
+} from "@/components/admin/ShippingLabelPrintModal";
 
 const FULFILLMENT_TABS: {
   key: FulfillmentFilter;
@@ -68,6 +92,12 @@ function syncUrl(filters: ReturnType<typeof normalizeOrderFilters>) {
     url.searchParams.delete("fulfillment");
   }
 
+  if (filters.dateFrom) url.searchParams.set("dateFrom", filters.dateFrom);
+  else url.searchParams.delete("dateFrom");
+
+  if (filters.dateTo) url.searchParams.set("dateTo", filters.dateTo);
+  else url.searchParams.delete("dateTo");
+
   if (filters.page > 1) url.searchParams.set("page", String(filters.page));
   else url.searchParams.delete("page");
 
@@ -86,13 +116,104 @@ export default function AdminOrdersClient({
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState(() => normalizeOrderFilters(initialFilters));
   const [searchValue, setSearchValue] = useState(filters.search);
+  const [dateMode, setDateMode] = useState<"single" | "range">(() =>
+    filters.dateFrom && filters.dateTo && filters.dateFrom !== filters.dateTo
+      ? "range"
+      : filters.dateFrom && !filters.dateTo
+        ? "range"
+        : !filters.dateFrom && filters.dateTo
+          ? "range"
+          : "single"
+  );
   const [viewOrder, setViewOrder] = useState<AdminOrder | null>(null);
   const [trackingInput, setTrackingInput] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
+  const [labelOrderId, setLabelOrderId] = useState<string | null>(null);
+  const [bulkSession, setBulkSession] = useState<BulkPdfSession | null>(null);
 
   const { data, isPending, isFetching } = useQuery({
     ...adminOrdersQueryOptions(filters),
     placeholderData: keepPreviousData,
+  });
+
+  const { data: todaySummary, isFetching: isSummaryFetching } = useQuery(
+    adminTodayLabelsSummaryQueryOptions()
+  );
+
+  const bulkPdfMutation = useMutation({
+    mutationFn: async (
+      payload:
+        | { mode: "today_pending" }
+        | { mode: "selected"; orderIds: string[] }
+        | {
+            mode: "filtered";
+            filters: {
+              search: string;
+              fulfillment: FulfillmentFilter;
+              dateFrom: string;
+              dateTo: string;
+            };
+            filterLabel?: string;
+          }
+    ) => {
+      const apiBody =
+        payload.mode === "filtered"
+          ? { mode: "filtered", filters: payload.filters }
+          : payload;
+      const res = await fetch("/api/admin/orders/labels/pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(apiBody),
+      });
+
+      if (!res.ok) {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(err.error || "Failed to generate shipping labels PDF");
+      }
+
+      const blob = await res.blob();
+      const parseHeaderList = (headerName: string): string[] => {
+        try {
+          const raw = res.headers.get(headerName);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed.map(String) : [];
+        } catch {
+          return [];
+        }
+      };
+
+      const includedOrderIds = parseHeaderList("X-Included-Order-Ids");
+      const includedOrderNumbers = parseHeaderList("X-Included-Order-Numbers");
+      const excludedOrderNumbers = parseHeaderList("X-Excluded-Order-Numbers");
+      const disposition = res.headers.get("Content-Disposition") || "";
+      const filenameMatch = disposition.match(/filename="([^"]+)"/);
+
+      return {
+        mode: payload.mode,
+        filterLabel: payload.mode === "filtered" ? payload.filterLabel : undefined,
+        pdfUrl: URL.createObjectURL(blob),
+        filename:
+          filenameMatch?.[1] ||
+          `orake-labels-${new Date().toISOString().slice(0, 10)}.pdf`,
+        includedOrderIds,
+        includedOrderNumbers,
+        excludedOrderNumbers,
+        requestId: crypto.randomUUID(),
+      } satisfies BulkPdfSession;
+    },
+    onSuccess: (session) => {
+      if (session.excludedOrderNumbers.length > 0) {
+        toast.warning(
+          `Excluded ${session.excludedOrderNumbers.length} ineligible order(s): ${session.excludedOrderNumbers.join(", ")}`
+        );
+      }
+      setBulkSession(session);
+    },
+    onError: (err: Error) => {
+      toast.error(err.message || "Could not prepare shipping labels PDF");
+    },
   });
 
   const updateFilters = (patch: Partial<OrderFilters>) => {
@@ -218,7 +339,36 @@ export default function AdminOrdersClient({
   const totalPages = data?.totalPages ?? 1;
   const currentPage = data?.page ?? filters.page;
   const isMutating =
-    trackingMutation.isPending || cancelMutation.isPending || dispatchMutation.isPending;
+    trackingMutation.isPending ||
+    cancelMutation.isPending ||
+    dispatchMutation.isPending ||
+    bulkPdfMutation.isPending;
+
+  const eligibleVisibleIds = orders
+    .filter((o) => isEligibleForShippingLabel(o))
+    .map((o) => o._id);
+
+  const allVisibleSelected =
+    eligibleVisibleIds.length > 0 &&
+    eligibleVisibleIds.every((id) => selectedOrderIds.includes(id));
+
+  const toggleSelectOrder = (id: string) => {
+    setSelectedOrderIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAllVisible = () => {
+    if (allVisibleSelected) {
+      setSelectedOrderIds((prev) =>
+        prev.filter((id) => !eligibleVisibleIds.includes(id))
+      );
+    } else {
+      setSelectedOrderIds((prev) =>
+        Array.from(new Set([...prev, ...eligibleVisibleIds]))
+      );
+    }
+  };
 
   const handleOpenOrder = (order: AdminOrder) => {
     setViewOrder(order);
@@ -227,15 +377,145 @@ export default function AdminOrdersClient({
   };
 
   const modalStage = viewOrder ? getOrderFulfillmentStage(viewOrder) : null;
+  const modalLabelIneligibleReason = viewOrder
+    ? getShippingLabelIneligibleReason(viewOrder)
+    : null;
+
+  const todayKey = getIstDateKey(0);
+  const yesterdayKey = getIstDateKey(1);
+  const last7StartKey = getIstDateKey(6);
+  const hasDateFilter = Boolean(filters.dateFrom || filters.dateTo);
+  const isTodaySelected =
+    filters.dateFrom === todayKey && filters.dateTo === todayKey;
+  const isYesterdaySelected =
+    filters.dateFrom === yesterdayKey && filters.dateTo === yesterdayKey;
+  const isLast7Selected =
+    filters.dateFrom === last7StartKey && filters.dateTo === todayKey;
+
+  const formatShortIstDate = (ymd: string) => {
+    if (!ymd) return "";
+    return new Date(`${ymd}T00:00:00.000+05:30`).toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "Asia/Kolkata",
+    });
+  };
+
+  const activeDateSummary = (() => {
+    if (!filters.dateFrom && !filters.dateTo) return "";
+    if (filters.dateFrom && filters.dateTo) {
+      if (filters.dateFrom === filters.dateTo) {
+        return formatShortIstDate(filters.dateFrom);
+      }
+      return `${formatShortIstDate(filters.dateFrom)} – ${formatShortIstDate(filters.dateTo)}`;
+    }
+    if (filters.dateFrom) return `From ${formatShortIstDate(filters.dateFrom)}`;
+    return `Up to ${formatShortIstDate(filters.dateTo)}`;
+  })();
+
+  const hasAnyFilter = Boolean(
+    hasDateFilter || filters.search.trim() || filters.fulfillment !== "all"
+  );
+  const activeFilterDescription = [
+    activeDateSummary,
+    filters.fulfillment !== "all"
+      ? FULFILLMENT_TABS.find((t) => t.key === filters.fulfillment)?.label
+      : "",
+    filters.search.trim() ? `"${filters.search.trim()}"` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div className="flex flex-col lg:h-full gap-4">
       <div className="shrink-0 space-y-3">
-        <div>
-          <h1 className={`${tf.className} text-2xl md:text-3xl uppercase tracking-wide text-[#15161b]`}>Orders</h1>
-          <p className={`${tx.className} text-gray-400 text-xs uppercase tracking-wider mt-0.5`}>
-            {isFetching || isMutating ? "Updating…" : `${total} order${total !== 1 ? "s" : ""}`}
-          </p>
+        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+          <div>
+            <h1 className={`${tf.className} text-2xl md:text-3xl uppercase tracking-wide text-[#15161b]`}>Orders</h1>
+            <p className={`${tx.className} text-gray-400 text-xs uppercase tracking-wider mt-0.5`}>
+              {isFetching || isMutating ? "Updating…" : `${total} order${total !== 1 ? "s" : ""}`}
+            </p>
+          </div>
+
+          {/* Bulk Shipping Label Controls */}
+          <div className="bg-white border border-gray-200/80 rounded-2xl p-3 sm:px-4 flex flex-col lg:flex-row lg:items-center gap-3 shadow-sm">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+              <div className={tx.className}>
+                <span className="text-gray-400 uppercase text-[10px] font-bold tracking-wider">Today Eligible: </span>
+                <span className="font-bold text-[#15161b]">
+                  {isSummaryFetching && !todaySummary ? "…" : (todaySummary?.eligibleCount ?? 0)}
+                </span>
+              </div>
+              <div className={tx.className}>
+                <span className="text-gray-400 uppercase text-[10px] font-bold tracking-wider">Printed: </span>
+                <span className="font-bold text-emerald-700">
+                  {isSummaryFetching && !todaySummary ? "…" : (todaySummary?.printedCount ?? 0)}
+                </span>
+              </div>
+              <div className={tx.className}>
+                <span className="text-gray-400 uppercase text-[10px] font-bold tracking-wider">Pending: </span>
+                <span className="font-bold text-[#c25b5e]">
+                  {isSummaryFetching && !todaySummary ? "…" : (todaySummary?.pendingCount ?? 0)}
+                </span>
+              </div>
+              <div className={tx.className}>
+                <span className="text-gray-400 uppercase text-[10px] font-bold tracking-wider">Excluded: </span>
+                <span className="font-bold text-gray-500">
+                  {isSummaryFetching && !todaySummary ? "…" : (todaySummary?.excludedCount ?? 0)}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 lg:pl-3 lg:border-l lg:border-gray-200">
+              {selectedOrderIds.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    disabled={bulkPdfMutation.isPending}
+                    onClick={() =>
+                      bulkPdfMutation.mutate({
+                        mode: "selected",
+                        orderIds: selectedOrderIds,
+                      })
+                    }
+                    className={`${tx.className} flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-[#15161b] hover:bg-gray-800 text-white transition-colors disabled:opacity-50`}
+                  >
+                    {bulkPdfMutation.isPending && bulkPdfMutation.variables?.mode === "selected" ? (
+                      <Loader2 size={12} className="animate-spin" />
+                    ) : (
+                      <CheckSquare size={12} />
+                    )}
+                    Print Selected ({selectedOrderIds.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedOrderIds([])}
+                    className={`${tx.className} px-2.5 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider text-gray-500 hover:text-[#15161b] border border-gray-200 hover:bg-gray-50`}
+                  >
+                    Clear
+                  </button>
+                </>
+              )}
+
+              <button
+                type="button"
+                disabled={bulkPdfMutation.isPending || (todaySummary?.pendingCount ?? 0) === 0}
+                onClick={() => bulkPdfMutation.mutate({ mode: "today_pending" })}
+                title="Generate 4x6 PDF for all unprinted eligible paid orders created today"
+                className={`${tx.className} flex items-center gap-1.5 px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-[#c25b5e] hover:bg-[#de3e4f] text-white shadow-sm transition-colors disabled:opacity-45 disabled:cursor-not-allowed`}
+              >
+                {bulkPdfMutation.isPending && bulkPdfMutation.variables?.mode === "today_pending" ? (
+                  <Loader2 size={12} className="animate-spin" />
+                ) : (
+                  <Printer size={12} />
+                )}
+                {(todaySummary?.pendingCount ?? 0) > 0
+                  ? `Print ${todaySummary?.pendingCount} Pending Label${todaySummary?.pendingCount !== 1 ? "s" : ""}`
+                  : "Print Today's Pending Orders (0)"}
+              </button>
+            </div>
+          </div>
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <div className="relative w-full sm:w-72 lg:w-80 shrink-0">
@@ -273,20 +553,239 @@ export default function AdminOrdersClient({
             })}
           </div>
         </div>
+
+        {/* Date & Date Range Filter Bar */}
+        <div className="bg-white border border-gray-200/80 rounded-2xl p-2.5 sm:px-3.5 flex flex-wrap items-center justify-between gap-2.5 shadow-sm">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className={`${tx.className} inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-gray-400 mr-1`}>
+              <Calendar size={12} className="text-[#c25b5e]" /> Date:
+            </span>
+            <button
+              type="button"
+              onClick={() => updateFilters({ dateFrom: "", dateTo: "", page: 1 })}
+              className={`${tx.className} px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition-colors ${
+                !hasDateFilter
+                  ? "bg-[#15161b] text-white border-[#15161b]"
+                  : "bg-gray-50 text-gray-600 border-gray-200 hover:border-gray-400"
+              }`}
+            >
+              All Dates
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDateMode("single");
+                updateFilters({ dateFrom: todayKey, dateTo: todayKey, page: 1 });
+              }}
+              className={`${tx.className} px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition-colors ${
+                isTodaySelected
+                  ? "bg-[#c25b5e] text-white border-[#c25b5e]"
+                  : "bg-gray-50 text-gray-600 border-gray-200 hover:border-gray-400"
+              }`}
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDateMode("single");
+                updateFilters({ dateFrom: yesterdayKey, dateTo: yesterdayKey, page: 1 });
+              }}
+              className={`${tx.className} px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition-colors ${
+                isYesterdaySelected
+                  ? "bg-[#c25b5e] text-white border-[#c25b5e]"
+                  : "bg-gray-50 text-gray-600 border-gray-200 hover:border-gray-400"
+              }`}
+            >
+              Yesterday
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDateMode("range");
+                updateFilters({ dateFrom: last7StartKey, dateTo: todayKey, page: 1 });
+              }}
+              className={`${tx.className} px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition-colors ${
+                isLast7Selected
+                  ? "bg-[#c25b5e] text-white border-[#c25b5e]"
+                  : "bg-gray-50 text-gray-600 border-gray-200 hover:border-gray-400"
+              }`}
+            >
+              Last 7 Days
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Single Date vs Range Toggle */}
+            <div className="inline-flex bg-gray-100 p-0.5 rounded-lg">
+              <button
+                type="button"
+                onClick={() => {
+                  setDateMode("single");
+                  if (filters.dateFrom && filters.dateFrom !== filters.dateTo) {
+                    updateFilters({
+                      dateFrom: filters.dateFrom,
+                      dateTo: filters.dateFrom,
+                      page: 1,
+                    });
+                  }
+                }}
+                className={`${tx.className} px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                  dateMode === "single"
+                    ? "bg-white text-[#15161b] shadow-sm"
+                    : "text-gray-500 hover:text-[#15161b]"
+                }`}
+              >
+                Single Date
+              </button>
+              <button
+                type="button"
+                onClick={() => setDateMode("range")}
+                className={`${tx.className} px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                  dateMode === "range"
+                    ? "bg-white text-[#15161b] shadow-sm"
+                    : "text-gray-500 hover:text-[#15161b]"
+                }`}
+              >
+                Date Range
+              </button>
+            </div>
+
+            {dateMode === "single" ? (
+              <input
+                type="date"
+                aria-label="Filter orders by single date"
+                max={todayKey}
+                value={filters.dateFrom && filters.dateFrom === filters.dateTo ? filters.dateFrom : ""}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  updateFilters({ dateFrom: val, dateTo: val, page: 1 });
+                }}
+                className={`${tx.className} bg-gray-50 border border-gray-200 px-2.5 py-1.5 rounded-lg text-xs text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none`}
+              />
+            ) : (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <input
+                  type="date"
+                  aria-label="Start date"
+                  max={filters.dateTo || todayKey}
+                  value={filters.dateFrom}
+                  onChange={(e) =>
+                    updateFilters({ dateFrom: e.target.value, page: 1 })
+                  }
+                  className={`${tx.className} bg-gray-50 border border-gray-200 px-2.5 py-1.5 rounded-lg text-xs text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none`}
+                />
+                <span className={`${tx.className} text-[10px] font-bold text-gray-400 uppercase`}>to</span>
+                <input
+                  type="date"
+                  aria-label="End date"
+                  min={filters.dateFrom || undefined}
+                  max={todayKey}
+                  value={filters.dateTo}
+                  onChange={(e) =>
+                    updateFilters({ dateTo: e.target.value, page: 1 })
+                  }
+                  className={`${tx.className} bg-gray-50 border border-gray-200 px-2.5 py-1.5 rounded-lg text-xs text-[#15161b] focus:border-[#c25b5e] focus:bg-white focus:outline-none`}
+                />
+              </div>
+            )}
+
+            {hasDateFilter && (
+              <button
+                type="button"
+                onClick={() => updateFilters({ dateFrom: "", dateTo: "", page: 1 })}
+                className={`${tx.className} inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-red-50 text-[#c25b5e] hover:bg-red-100 transition-colors`}
+                title={`Active date filter: ${activeDateSummary}`}
+              >
+                <span>{activeDateSummary}</span>
+                <X size={11} />
+              </button>
+            )}
+
+            {hasAnyFilter && (
+              <button
+                type="button"
+                disabled={
+                  bulkPdfMutation.isPending ||
+                  total === 0 ||
+                  filters.fulfillment === "cancelled"
+                }
+                onClick={() =>
+                  bulkPdfMutation.mutate({
+                    mode: "filtered",
+                    filters: {
+                      search: filters.search,
+                      fulfillment: filters.fulfillment,
+                      dateFrom: filters.dateFrom,
+                      dateTo: filters.dateTo,
+                    },
+                    filterLabel: activeFilterDescription,
+                  })
+                }
+                title={
+                  filters.fulfillment === "cancelled"
+                    ? "Cancelled orders cannot have shipping labels printed"
+                    : "Print 4×6 shipping labels for all eligible orders matching active filters"
+                }
+                className={`${tx.className} inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-[#15161b] hover:bg-[#c25b5e] text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed`}
+              >
+                {bulkPdfMutation.isPending &&
+                bulkPdfMutation.variables?.mode === "filtered" ? (
+                  <Loader2 size={11} className="animate-spin" />
+                ) : (
+                  <Printer size={11} />
+                )}
+                Print Filtered ({total})
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
       <div className={`lg:flex-1 lg:min-h-0 bg-white rounded-2xl border border-gray-100 shadow-sm flex flex-col overflow-hidden transition-opacity ${isFetching ? "opacity-70" : "opacity-100"}`}>
         <div className="overflow-x-auto lg:flex-1 lg:overflow-y-auto">
           {orders.length === 0 ? (
-            <div className="flex items-center justify-center h-40">
-              <p className={`${tx.className} text-sm text-gray-400`}>No orders found</p>
+            <div className="flex flex-col items-center justify-center h-40 gap-2">
+              <p className={`${tx.className} text-sm text-gray-400`}>
+                {hasDateFilter || filters.search
+                  ? `No orders found${activeDateSummary ? ` for ${activeDateSummary}` : ""}`
+                  : "No orders found"}
+              </p>
+              {(hasDateFilter || filters.search || filters.fulfillment !== "all") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchValue("");
+                    updateFilters({
+                      search: "",
+                      fulfillment: "all",
+                      dateFrom: "",
+                      dateTo: "",
+                      page: 1,
+                    });
+                  }}
+                  className={`${tx.className} text-xs text-[#c25b5e] hover:underline font-semibold`}
+                >
+                  Clear filters
+                </button>
+              )}
             </div>
           ) : (
-            <table className="w-full min-w-[640px]">
+            <table className="w-full min-w-[760px]">
               <thead className="sticky top-0 z-10">
                 <tr className="bg-gray-50 border-b border-gray-100">
-                  {["Order #", "Customer", "Items", "Total", "Tracking", "Date", ""].map((h) => (
-                    <th key={h} className={`${tx.className} text-left px-5 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400 whitespace-nowrap`}>
+                  <th className="pl-5 pr-2 py-3 w-10">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all eligible orders on this page"
+                      checked={allVisibleSelected}
+                      disabled={eligibleVisibleIds.length === 0}
+                      onChange={toggleSelectAllVisible}
+                      className="w-4 h-4 accent-[#c25b5e] rounded cursor-pointer disabled:opacity-40"
+                    />
+                  </th>
+                  {["Order #", "Customer", "Items", "Total", "Tracking", "Label", "Date", ""].map((h) => (
+                    <th key={h} className={`${tx.className} text-left px-4 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400 whitespace-nowrap`}>
                       {h}
                     </th>
                   ))}
@@ -301,25 +800,46 @@ export default function AdminOrdersClient({
                     icon: Package,
                   };
                   const StageIcon = badge.icon;
+                  const labelReason = getShippingLabelIneligibleReason(order);
+                  const labelEligible = labelReason === null;
+                  const labelPrinted = hasPrintedShippingLabel(order);
+                  const isSelected = labelEligible && selectedOrderIds.includes(order._id);
 
                   return (
-                    <tr key={order._id} className="hover:bg-gray-50/60 transition-colors">
-                      <td className="px-5 py-3">
+                    <tr key={order._id} className={`hover:bg-gray-50/60 transition-colors ${isSelected ? "bg-[#c25b5e]/[0.04]" : ""}`}>
+                      <td className="pl-5 pr-2 py-3">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select order ${order.orderNumber || order._id}`}
+                          checked={isSelected}
+                          disabled={!labelEligible}
+                          title={
+                            labelEligible
+                              ? labelPrinted
+                                ? "Select order for batch label PDF (already printed — will reprint)"
+                                : "Select order for bulk label PDF"
+                              : labelReason || "Ineligible for label printing"
+                          }
+                          onChange={() => toggleSelectOrder(order._id)}
+                          className="w-4 h-4 accent-[#c25b5e] rounded cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                        />
+                      </td>
+                      <td className="px-4 py-3">
                         <span className={`${tx.className} text-xs font-mono font-bold text-[#c25b5e]`}>
                           #{order.orderNumber || order._id.slice(-6).toUpperCase()}
                         </span>
                       </td>
-                      <td className="px-5 py-3">
+                      <td className="px-4 py-3">
                         <p className={`${tx.className} text-sm font-semibold text-[#15161b] truncate max-w-[160px] xl:max-w-[240px]`}>{order.customerName || "Unknown"}</p>
                         <p className={`${tx.className} text-[11px] text-gray-400 truncate max-w-[160px] xl:max-w-[240px]`}>{order.customerEmail}</p>
                       </td>
-                      <td className={`${tx.className} px-5 py-3 text-xs text-gray-500 whitespace-nowrap`}>
+                      <td className={`${tx.className} px-4 py-3 text-xs text-gray-500 whitespace-nowrap`}>
                         {order.orderItems?.length} item{order.orderItems?.length !== 1 ? "s" : ""}
                       </td>
-                      <td className={`${tx.className} px-5 py-3 text-sm font-bold text-[#15161b] whitespace-nowrap`}>
+                      <td className={`${tx.className} px-4 py-3 text-sm font-bold text-[#15161b] whitespace-nowrap`}>
                         ₹{order.totalPrice?.toLocaleString("en-IN")}
                       </td>
-                      <td className="px-5 py-3">
+                      <td className="px-4 py-3">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className={`${tx.className} text-[9px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full flex items-center gap-1 w-fit whitespace-nowrap ${badge.color}`}>
                             <StageIcon size={9} /> {badge.label}
@@ -336,17 +856,61 @@ export default function AdminOrdersClient({
                           )}
                         </div>
                       </td>
-                      <td className={`${tx.className} px-5 py-3 text-xs text-gray-400 whitespace-nowrap`}>
-                        {new Date(order.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                      <td className="px-4 py-3">
+                        {!labelEligible ? (
+                          <span
+                            title={labelReason || "Excluded from printing"}
+                            className={`${tx.className} text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-gray-100 text-gray-400 whitespace-nowrap`}
+                          >
+                            Excluded
+                          </span>
+                        ) : labelPrinted ? (
+                          <span
+                            title={
+                              order.shippingLabelPrintedAt
+                                ? `Last printed ${new Date(order.shippingLabelPrintedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`
+                                : undefined
+                            }
+                            className={`${tx.className} text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 whitespace-nowrap`}
+                          >
+                            Printed ({order.shippingLabelPrintCount || 1}×)
+                          </span>
+                        ) : (
+                          <span className={`${tx.className} text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 whitespace-nowrap`}>
+                            Pending
+                          </span>
+                        )}
                       </td>
-                      <td className="px-5 py-3">
-                        <button
-                          onClick={() => handleOpenOrder(order)}
-                          className="w-8 h-8 rounded-lg bg-gray-100 text-gray-500 hover:bg-[#c25b5e] hover:text-white flex items-center justify-center transition-colors"
-                          title="Manage order & tracking"
-                        >
-                          <Eye size={13} />
-                        </button>
+                      <td className={`${tx.className} px-4 py-3 text-xs text-gray-400 whitespace-nowrap`}>
+                        {new Date(order.createdAt).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setLabelOrderId(order._id)}
+                            disabled={!labelEligible}
+                            className="w-8 h-8 rounded-lg bg-gray-100 text-gray-600 hover:bg-[#15161b] hover:text-white flex items-center justify-center transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
+                            title={
+                              labelEligible
+                                ? labelPrinted
+                                  ? `Reprint Shipping Label (printed ${order.shippingLabelPrintCount || 1}×)`
+                                  : "Print Shipping Label"
+                                : labelReason || "Ineligible for shipping label"
+                            }
+                            aria-label="Print Shipping Label"
+                          >
+                            <Printer size={13} />
+                          </button>
+                          <button
+                            onClick={() => handleOpenOrder(order)}
+                            className="w-8 h-8 rounded-lg bg-gray-100 text-gray-500 hover:bg-[#c25b5e] hover:text-white flex items-center justify-center transition-colors"
+                            title="Manage order & tracking"
+                            aria-label="Manage order & tracking"
+                          >
+                            <Eye size={13} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -423,15 +987,54 @@ export default function AdminOrdersClient({
               <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 bg-gray-50 rounded-xl">
                 <div>
                   <p className={`${tx.className} text-[10px] text-gray-400 uppercase tracking-widest`}>
-                    Payment Method: <span className="font-bold text-[#15161b]">Razorpay Online</span>
+                    Payment Method:{" "}
+                    <span className="font-bold text-[#15161b]">
+                      {getOrderPaymentLabel(viewOrder) === "COD"
+                        ? "Cash on Delivery (COD)"
+                        : "Razorpay Online"}
+                    </span>
                   </p>
-                  <p className={`${tx.className} text-xs font-bold mt-0.5 text-green-600`}>
-                    ✓ Paid
+                  <p className={`${tx.className} text-xs font-bold mt-0.5 ${viewOrder.isPaid ? "text-green-600" : "text-amber-600"}`}>
+                    {viewOrder.isPaid ? "✓ Paid" : "Unpaid"}
                   </p>
                 </div>
                 <span className={`${tx.className} px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest ${STAGE_UI[modalStage].color}`}>
                   {STAGE_UI[modalStage].label}
                 </span>
+              </div>
+
+              {/* Shipping Label Action inside Order Details */}
+              <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-gray-50 rounded-xl border border-gray-100">
+                <div className="min-w-0">
+                  <p className={`${tx.className} text-[10px] text-gray-400 uppercase tracking-widest font-bold`}>
+                    4 × 6 Shipping Label
+                  </p>
+                  <p className={`${tx.className} text-xs font-semibold text-[#15161b] mt-0.5`}>
+                    {modalLabelIneligibleReason
+                      ? modalLabelIneligibleReason
+                      : hasPrintedShippingLabel(viewOrder)
+                        ? `Printed ${viewOrder.shippingLabelPrintCount || 1}×${viewOrder.courierName ? ` · ${viewOrder.courierName}` : ""}`
+                        : "Ready to print thermal label"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={Boolean(modalLabelIneligibleReason)}
+                  onClick={() => setLabelOrderId(viewOrder._id)}
+                  title={
+                    modalLabelIneligibleReason
+                      ? modalLabelIneligibleReason
+                      : hasPrintedShippingLabel(viewOrder)
+                        ? "Reprint 4×6 Shipping Label"
+                        : "Print 4×6 Shipping Label"
+                  }
+                  className={`${tx.className} flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest bg-[#15161b] hover:bg-[#c25b5e] text-white transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed`}
+                >
+                  <Printer size={12} />{" "}
+                  {hasPrintedShippingLabel(viewOrder)
+                    ? "Reprint Shipping Label"
+                    : "Print Shipping Label"}
+                </button>
               </div>
 
               {/* Cancellation Request Notice */}
@@ -550,6 +1153,25 @@ export default function AdminOrdersClient({
           </div>
         </div>
       )}
+
+      <SingleLabelPrintModal
+        orderId={labelOrderId}
+        onClose={() => setLabelOrderId(null)}
+        onOrderUpdated={(freshOrder) =>
+          setViewOrder((prev) =>
+            prev && prev._id === freshOrder._id ? freshOrder : prev
+          )
+        }
+      />
+
+      <BulkLabelPrintModal
+        session={bulkSession}
+        onClose={() => setBulkSession(null)}
+        onRecorded={() => {
+          setSelectedOrderIds([]);
+          queryClient.invalidateQueries({ queryKey: adminKeys.all });
+        }}
+      />
     </div>
   );
 }

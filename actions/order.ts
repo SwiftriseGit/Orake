@@ -30,7 +30,8 @@ interface ShippingAddress {
 
 export async function placeOrder(
   shippingAddress: ShippingAddress,
-  paymentMethod: string = "Razorpay"
+  paymentMethod: string = "Razorpay",
+  idempotencyKey?: string
 ) {
   try {
     if (paymentMethod !== "Razorpay") {
@@ -108,10 +109,49 @@ export async function placeOrder(
       throw new Error("Order amount must be at least ₹1 for online payment.");
     }
 
+    const cleanIdempotencyKey =
+      typeof idempotencyKey === "string" ? idempotencyKey.trim().slice(0, 100) : "";
+
+    if (cleanIdempotencyKey) {
+      const existingByKey = (await Order.findOne({
+        idempotencyKey: cleanIdempotencyKey,
+      }).lean()) as any;
+
+      if (existingByKey) {
+        if (existingByKey.isPaid) {
+          return {
+            success: false,
+            error: "Payment for this checkout attempt was already completed.",
+          };
+        }
+        if (
+          !existingByKey.isCancelled &&
+          existingByKey.totalPrice === totalPrice &&
+          existingByKey.paymentResult?.id
+        ) {
+          const existingNumber = existingByKey.orderNumber || existingByKey._id.toString();
+          return {
+            success: true,
+            orderId: existingByKey._id.toString(),
+            orderNumber: existingNumber,
+            trackingUrl: buildTrackOrderPath(existingNumber, customerEmail),
+            totalPrice: existingByKey.totalPrice,
+            razorpayOrderId: existingByKey.paymentResult.id,
+          };
+        }
+        await Order.deleteOne({ _id: existingByKey._id, isPaid: false }).catch(() => {});
+      }
+    }
+
+    const rzpReceipt = cleanIdempotencyKey
+      ? `rcpt_${cleanIdempotencyKey.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32)}`
+      : `receipt_${Date.now()}`;
+
     const rzpOrder = await razorpay.orders.create({
       amount: amountInPaise,
       currency: "INR",
-      receipt: `receipt_${Date.now()}`,
+      receipt: rzpReceipt,
+      notes: cleanIdempotencyKey ? { idempotencyKey: cleanIdempotencyKey } : undefined,
     });
 
     const order = new Order({
@@ -119,6 +159,7 @@ export async function placeOrder(
       guestId: !session?.user ? guestId : undefined,
       customerEmail,
       guestEmail: !session?.user ? customerEmail : undefined,
+      idempotencyKey: cleanIdempotencyKey || undefined,
       orderItems,
       shippingAddress: {
         fullName,
@@ -146,7 +187,25 @@ export async function placeOrder(
       refundStatus: "NONE",
     });
 
-    await order.save();
+    try {
+      await order.save();
+    } catch (saveErr: any) {
+      if (saveErr?.code === 11000 && cleanIdempotencyKey) {
+        const raced = (await Order.findOne({ idempotencyKey: cleanIdempotencyKey }).lean()) as any;
+        if (raced && !raced.isPaid && !raced.isCancelled && raced.paymentResult?.id) {
+          const racedNum = raced.orderNumber || raced._id.toString();
+          return {
+            success: true,
+            orderId: raced._id.toString(),
+            orderNumber: racedNum,
+            trackingUrl: buildTrackOrderPath(racedNum, customerEmail),
+            totalPrice: raced.totalPrice,
+            razorpayOrderId: raced.paymentResult.id,
+          };
+        }
+      }
+      throw saveErr;
+    }
 
     const orderNumber = order.orderNumber || order._id.toString();
 

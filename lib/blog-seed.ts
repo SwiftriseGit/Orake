@@ -8,8 +8,8 @@ export const DEFAULT_BLOG_SEED_POSTS = [
     author: "DR. KATE",
     publishedDate: new Date("2025-10-12T10:00:00.000Z"),
     image: {
-      publicId: "orake/blogs/532944a2-a22b-498b-a2e4-64ad854a1271.png",
-      url: "/api/r2/orake/blogs/532944a2-a22b-498b-a2e4-64ad854a1271.png",
+      publicId: "2027/blogs/532944a2-a22b-498b-a2e4-64ad854a1271.png",
+      url: "/api/r2/2027/blogs/532944a2-a22b-498b-a2e4-64ad854a1271.png",
     },
     isPublished: true,
     readTimeMinutes: 2,
@@ -39,8 +39,8 @@ Next time you're craving something fizzy, reach for the can that's built on scie
     author: "THE TEAM",
     publishedDate: new Date("2025-10-01T10:00:00.000Z"),
     image: {
-      publicId: "orake/blogs/218bc13b-030a-4251-b1c6-36ff59524cbd.png",
-      url: "/api/r2/orake/blogs/218bc13b-030a-4251-b1c6-36ff59524cbd.png",
+      publicId: "2027/blogs/218bc13b-030a-4251-b1c6-36ff59524cbd.png",
+      url: "/api/r2/2027/blogs/218bc13b-030a-4251-b1c6-36ff59524cbd.png",
     },
     isPublished: true,
     readTimeMinutes: 2,

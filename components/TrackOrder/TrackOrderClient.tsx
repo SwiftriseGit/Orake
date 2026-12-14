@@ -21,6 +21,7 @@ import {
 import { titleFont, textFont } from "@/lib/fonts";
 import {
   formatRemainingCancellationTime,
+  hasPrintedShippingLabel,
   isWithinCancellationWindow,
   type CancellationStatus,
   type DerivedOrderStage,
@@ -33,6 +34,8 @@ interface TrackedOrder {
   isPaid: boolean;
   paidAt?: string | null;
   dispatchedAt?: string | null;
+  shippingLabelPrintedAt?: string | null;
+  shippingLabelPrintCount?: number;
   isCancelled?: boolean;
   cancellationStatus: CancellationStatus;
   cancelReason?: string;
@@ -80,6 +83,9 @@ function getDisplayBadge(data: TrackedOrder) {
   }
   if (data.stage === "dispatched") {
     return { label: "Dispatched • Tracking Live", cls: "bg-emerald-100 text-emerald-700" };
+  }
+  if (hasPrintedShippingLabel(data)) {
+    return { label: "Packed • Ready to Dispatch", cls: "bg-indigo-100 text-indigo-700" };
   }
   return { label: "Confirmed • Preparing", cls: "bg-amber-100 text-amber-800" };
 }
@@ -520,14 +526,20 @@ export default function TrackOrderClient() {
                 />
                 <div>
                   <p className={`${textFont.className} text-xs font-bold uppercase tracking-wider`}>
-                    2. {activeOrder.stage === "dispatched" ? "Dispatched & Trackable" : "Preparing Shipment"}
+                    2. {activeOrder.stage === "dispatched"
+                      ? "Dispatched & Trackable"
+                      : hasPrintedShippingLabel(activeOrder)
+                        ? "Ready to Dispatch"
+                        : "Preparing Shipment"}
                   </p>
                   <p className={`${textFont.className} text-[11px] mt-0.5 ${activeOrder.stage === "dispatched" ? "text-white/70" : "text-gray-400"}`}>
                     {activeOrder.stage === "dispatched"
                       ? activeOrder.dispatchedAt
                         ? `Dispatched on ${formatDate(activeOrder.dispatchedAt)}`
                         : "Dispatched"
-                      : "Delivery expected within 7 days"}
+                      : hasPrintedShippingLabel(activeOrder)
+                        ? "Label printed — parcel ready for courier pickup"
+                        : "Delivery expected within 7 days"}
                   </p>
                 </div>
               </div>
@@ -549,14 +561,18 @@ export default function TrackOrderClient() {
                       ? "Live Courier Tracking Ready"
                       : activeOrder.stage === "dispatched"
                         ? "Dispatched · Tracking Link Updating Soon"
-                        : "Awaiting Dispatch Link"}
+                        : hasPrintedShippingLabel(activeOrder)
+                          ? "Ready to Dispatch · Tracking Updating Soon"
+                          : "Awaiting Dispatch Link"}
                   </p>
                   <p className={`${textFont.className} text-xs text-gray-500 mt-0.5`}>
                     {activeOrder.trackingLink
                       ? "Follow real-time transit and delivery updates directly on the courier page."
                       : activeOrder.stage === "dispatched"
                         ? "Your order has been handed over for delivery and courier tracking details will appear here soon."
-                        : "Tracking link will update soon. Orders can be requested for cancellation within 12 hours before dispatch."}
+                        : hasPrintedShippingLabel(activeOrder)
+                          ? "Your order is packed and ready for dispatch. Courier tracking will update soon (cancellation is closed)."
+                          : "Tracking link will update soon. Orders can be requested for cancellation within 12 hours before dispatch."}
                   </p>
                 </div>
               </div>
@@ -586,10 +602,17 @@ export default function TrackOrderClient() {
                     <button
                       type="button"
                       disabled
-                      title="Cancellation is only available within 12 hours of placing the order."
+                      title={
+                        hasPrintedShippingLabel(activeOrder)
+                          ? "Order is packed and ready to dispatch — cancellation is closed."
+                          : "Cancellation is only available within 12 hours of placing the order."
+                      }
                       className={`${textFont.className} w-full sm:w-auto inline-flex items-center justify-center gap-2 border border-gray-200 bg-gray-100 text-gray-400 px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest cursor-not-allowed`}
                     >
-                      <Clock size={14} /> Cancel Closed (12h Expired)
+                      <Clock size={14} />{" "}
+                      {hasPrintedShippingLabel(activeOrder)
+                        ? "Ready to Dispatch · Cancel Closed"
+                        : "Cancel Closed (12h Expired)"}
                     </button>
                   ) : null
                 )}

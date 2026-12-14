@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useSession } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 import { titleFont, textFont } from "@/lib/fonts";
@@ -35,6 +35,7 @@ export default function CheckoutForm({
   const { openAuthModal, setRedirectAfterLogin } = useAuthStore();
 
   const [processing, setProcessing] = useState(false);
+  const checkoutIdempotencyKeyRef = useRef<string>("");
   const [cartItems] = useState<any[]>(initialCartItems);
   const { setCartCount } = useCartWishlistStore();
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
@@ -59,6 +60,7 @@ export default function CheckoutForm({
   });
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    checkoutIdempotencyKeyRef.current = "";
     setShippingForm({ ...shippingForm, [e.target.name]: e.target.value });
   };
 
@@ -164,6 +166,10 @@ export default function CheckoutForm({
 
     setProcessing(true);
 
+    if (!checkoutIdempotencyKeyRef.current) {
+      checkoutIdempotencyKeyRef.current = crypto.randomUUID();
+    }
+
     try {
       const res = await placeOrder(
         {
@@ -176,7 +182,8 @@ export default function CheckoutForm({
           postalCode: selectedAddress.postalCode.trim(),
           country: selectedAddress.country?.trim() || "India",
         },
-        "Razorpay"
+        "Razorpay",
+        checkoutIdempotencyKeyRef.current
       );
 
       if (!res.success || !res.orderId) {
@@ -212,6 +219,7 @@ export default function CheckoutForm({
             );
 
             if (verifyRes.success) {
+              checkoutIdempotencyKeyRef.current = "";
               await clearCart();
               setCartCount(0);
               queryClient.invalidateQueries({ queryKey: shopKeys.counts });
@@ -220,6 +228,7 @@ export default function CheckoutForm({
               setIsSuccessModalOpen(true);
             } else {
               await deleteAbandonedOrder(res.orderId).catch(() => {});
+              checkoutIdempotencyKeyRef.current = "";
               toast.error(verifyRes.error || "Payment verification failed");
             }
           } catch {
@@ -240,6 +249,7 @@ export default function CheckoutForm({
           ondismiss: async function () {
             if (!paymentHandled) {
               await deleteAbandonedOrder(res.orderId).catch(() => {});
+              checkoutIdempotencyKeyRef.current = "";
               toast.error("Payment cancelled. Your order was not placed.");
             }
             setProcessing(false);
