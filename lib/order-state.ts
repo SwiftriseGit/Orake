@@ -95,7 +95,7 @@ export const DRINK_ORAKE_SENDER = {
     "Railway Station Road, Bargarh,",
     "Odisha - 768028, India.",
   ],
-  thankYouText: "THANK YOU FOR SHOPPING WITH DRINK ORAKE",
+  thankYouText: "THANK YOU FOR SHOPPING WITH ORAKE",
 } as const;
 
 export const COURIER_PRESET_OPTIONS = ["India Post", "Delhivery", "Other"] as const;

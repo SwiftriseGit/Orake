@@ -151,7 +151,7 @@ function SingleLabelStudioBody({
       const orderNum = (order.orderNumber || order._id).replace(/[^A-Za-z0-9_-]/g, "");
       return {
         blobUrl: URL.createObjectURL(blob),
-        filename: `orake-label-${orderNum}.pdf`,
+        filename: `${orderNum}.pdf`,
       };
     },
     onSuccess: ({ blobUrl, filename }) => {
@@ -173,9 +173,10 @@ function SingleLabelStudioBody({
   const handleOpenPdfClick = () => {
     if (isOpeningPdf || !labelEligibility.eligible) return;
     setIsOpeningPdf(true);
+    const orderNum = (order.orderNumber || order._id).replace(/[^A-Za-z0-9_-]/g, "");
     const preWindow = window.open("", "_blank");
     if (preWindow) {
-      preWindow.document.title = "Preparing ORAKE 4x6 Shipping Label...";
+      preWindow.document.title = orderNum;
       preWindow.document.body.innerHTML =
         '<p style="font-family:sans-serif;padding:24px;">Generating 4x6 shipping label PDF...</p>';
     }
@@ -222,8 +223,12 @@ function SingleLabelStudioBody({
   const handleThermalDomPrint = () => {
     if (!labelEligibility.eligible) return;
 
+    const previousTitle = document.title;
+    const printTitle = (order.orderNumber || order._id).replace(/[^A-Za-z0-9_-]/g, "");
+
     const cleanup = () => {
       document.body.classList.remove("printing-shipping-label");
+      document.title = previousTitle;
       window.removeEventListener("afterprint", handleAfterPrint);
     };
 
@@ -235,6 +240,7 @@ function SingleLabelStudioBody({
     };
 
     window.addEventListener("afterprint", handleAfterPrint);
+    document.title = printTitle;
     document.body.classList.add("printing-shipping-label");
 
     try {

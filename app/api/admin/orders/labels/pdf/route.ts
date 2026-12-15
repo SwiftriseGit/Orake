@@ -230,7 +230,7 @@ export async function POST(req: NextRequest) {
     const includedNumbers = eligibleOrders.map((o) => o.orderNumber || o._id);
     const filename =
       eligibleOrders.length === 1
-        ? `orake-label-${includedNumbers[0].replace(/[^A-Za-z0-9_-]/g, "")}.pdf`
+        ? `${includedNumbers[0].replace(/[^A-Za-z0-9_-]/g, "")}.pdf`
         : `orake-labels-batch-${new Date().toISOString().slice(0, 10)}.pdf`;
 
     return new NextResponse(Buffer.from(pdfBytes), {

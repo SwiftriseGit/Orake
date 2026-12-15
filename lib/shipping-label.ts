@@ -214,14 +214,18 @@ export async function generateShippingLabelsPdf(
     throw new Error("At least one eligible order is required to build a shipping label PDF.");
   }
 
+  const formattedOrders = orderSources.map(formatShippingLabelOrder);
+  const pdfTitle =
+    formattedOrders.length === 1
+      ? formattedOrders[0].internalOrderId
+      : `ORAKE-Labels-${formattedOrders.length}-${new Date().toISOString().slice(0, 10)}`;
+
   const pdfDoc = await PDFDocument.create();
-  pdfDoc.setTitle("DRINK ORAKE Shipping Labels (4x6)");
-  pdfDoc.setCreator("DRINK ORAKE Admin Panel");
+  pdfDoc.setTitle(pdfTitle);
+  pdfDoc.setCreator("ORAKE Admin Panel");
 
   const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-
-  const formattedOrders = orderSources.map(formatShippingLabelOrder);
 
   // Generate Code 128 PNGs concurrently before rendering pages
   const barcodeImages = await Promise.all(
