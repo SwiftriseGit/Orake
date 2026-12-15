@@ -1,6 +1,7 @@
 "use client";
 
 import type { AdminOrder } from "@/lib/data/admin-orders";
+import { ORAKE_LOGO_PATHS, ORAKE_LOGO_VIEWBOX } from "@/lib/brand-logo";
 import {
   DRINK_ORAKE_SENDER,
   getOrderPaymentLabel,
@@ -49,12 +50,19 @@ export default function ShippingLabel({ order, id }: ShippingLabelProps) {
     >
       <div>
         {/* Header */}
-        <header className="flex items-start justify-between border-b-2 border-black pb-2.5">
+        <header className="flex items-start justify-between border-b-2 border-black pb-2">
           <div>
-            <h2 className="text-[19px] font-black tracking-tight leading-none text-black">
-              {DRINK_ORAKE_SENDER.headerTitle}
-            </h2>
-            <p className="text-[10px] text-neutral-700 mt-0.5 leading-none">
+            <svg
+              viewBox={`0 0 ${ORAKE_LOGO_VIEWBOX.width} ${ORAKE_LOGO_VIEWBOX.height}`}
+              role="img"
+              aria-label={DRINK_ORAKE_SENDER.headerTitle}
+              className="h-[24px] w-auto text-black block"
+            >
+              {ORAKE_LOGO_PATHS.map((d, idx) => (
+                <path key={idx} d={d} fill="currentColor" />
+              ))}
+            </svg>
+            <p className="text-[9.5px] text-neutral-700 mt-0.5 leading-none">
               {DRINK_ORAKE_SENDER.website}
             </p>
           </div>

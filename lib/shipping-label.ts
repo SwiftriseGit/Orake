@@ -1,6 +1,7 @@
 import "server-only";
 import bwipjs from "bwip-js/node";
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
+import { ORAKE_LOGO_PATHS, ORAKE_LOGO_VIEWBOX } from "@/lib/brand-logo";
 import {
   DRINK_ORAKE_SENDER,
   getOrderPaymentLabel,
@@ -268,19 +269,23 @@ export async function generateShippingLabelsPdf(
       });
     };
 
-    let y = LABEL_HEIGHT_PT - 14;
+    let y = LABEL_HEIGHT_PT - 11;
 
     // ─── HEADER ───────────────────────────────────────────────────────────────
-    page.drawText(DRINK_ORAKE_SENDER.headerTitle, {
-      x: MARGIN_X,
-      y: y - 11,
-      size: 14,
-      font: fontBold,
-      color: BLACK,
-    });
+    const logoHeight = 22;
+    const logoScale = logoHeight / ORAKE_LOGO_VIEWBOX.height;
+    const logoTopY = y;
+    for (const logoPath of ORAKE_LOGO_PATHS) {
+      page.drawSvgPath(logoPath, {
+        x: MARGIN_X,
+        y: logoTopY,
+        scale: logoScale,
+        color: BLACK,
+      });
+    }
     page.drawText(DRINK_ORAKE_SENDER.website, {
       x: MARGIN_X,
-      y: y - 20,
+      y: logoTopY - logoHeight - 6,
       size: 7.5,
       font: fontRegular,
       color: MUTED,
@@ -290,7 +295,7 @@ export async function generateShippingLabelsPdf(
     const badgeWidth = fontBold.widthOfTextAtSize(badgeText, 8) + 14;
     const badgeHeight = 16;
     const badgeX = LABEL_WIDTH_PT - MARGIN_X - badgeWidth;
-    const badgeY = y - 16;
+    const badgeY = y - 18;
 
     page.drawRectangle({
       x: badgeX,
@@ -309,7 +314,7 @@ export async function generateShippingLabelsPdf(
       color: label.paymentBadge === "PREPAID" ? WHITE : BLACK,
     });
 
-    y -= 27;
+    y -= 34;
     drawDivider(y, 1.4);
     y -= 11;
 
