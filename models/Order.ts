@@ -1,5 +1,5 @@
 import mongoose, { Schema } from "mongoose";
-import { OrderItemSchema, IOrderItem } from "./OrderItem";
+import { OrderItemSchema, type IOrderItem } from "./OrderItem";
 import { Counter } from "./Counter";
 
 export interface IOrder {
@@ -183,7 +183,7 @@ OrderSchema.pre("save", async function () {
 });
 
 if (process.env.NODE_ENV !== "production") {
-    delete (mongoose.models as any).Order;
+    delete (mongoose.models as Record<string, unknown>).Order;
 }
 
 export const Order = mongoose.models.Order || mongoose.model<IOrder>("Order", OrderSchema);

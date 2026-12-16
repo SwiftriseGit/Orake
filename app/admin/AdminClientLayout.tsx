@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { titleFont, textFont } from "@/lib/fonts";
 import {
-  LayoutDashboard, Package, ShoppingCart, Users, RotateCcw, FileText, LogOut,
+  LayoutDashboard, Package, ShoppingCart, Users, RotateCcw, FileText, Tag, LogOut,
   Menu, X, User, Loader2
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
@@ -16,6 +16,7 @@ import {
   adminCancellationsQueryOptions,
   adminProductsQueryOptions,
   adminBlogsQueryOptions,
+  adminOfferQueryOptions,
   adminUsersQueryOptions,
 } from "@/lib/queries/admin";
 
@@ -24,6 +25,7 @@ const navItems = [
   { label: "Products", href: "/admin/products", icon: Package },
   { label: "Orders", href: "/admin/orders", icon: ShoppingCart },
   { label: "Cancellations", href: "/admin/cancellations", icon: RotateCcw },
+  { label: "Offers", href: "/admin/offers", icon: Tag },
   { label: "Blogs", href: "/admin/blogs", icon: FileText },
   { label: "Users", href: "/admin/users", icon: Users },
 ];
@@ -84,6 +86,8 @@ export default function AdminClientLayout({
       safePrefetch(
         queryClient.query(adminCancellationsQueryOptions({ page: 1, filter: "all", limit: 8 }))
       );
+    } else if (href === "/admin/offers") {
+      safePrefetch(queryClient.query(adminOfferQueryOptions()));
     } else if (href === "/admin/blogs") {
       safePrefetch(queryClient.query(adminBlogsQueryOptions({ page: 1, status: "all", limit: 8 })));
     } else if (href === "/admin/users") {

@@ -1,17 +1,36 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { ProductType } from "@/models/Product";
+import type { NewUserOfferDTO } from "@/lib/offer-utils";
 
 export interface ShopCountsResponse {
   cartCount: number;
   wishlistCount: number | null;
 }
 
+export interface ShopActiveOfferResponse {
+  offer: NewUserOfferDTO | null;
+}
+
 export const shopKeys = {
   counts: ["shop-counts"] as const,
+  offer: ["shop-active-offer"] as const,
   wishlistProductsRoot: ["wishlist-products"] as const,
   wishlistProducts: (slugs: string[]) =>
     ["wishlist-products", ...[...slugs].filter(Boolean).sort()] as const,
 };
+
+export const shopActiveOfferQueryOptions = () =>
+  queryOptions({
+    queryKey: shopKeys.offer,
+    queryFn: async (): Promise<ShopActiveOfferResponse> => {
+      const res = await fetch("/api/offers/active", { cache: "no-store" });
+      if (!res.ok) {
+        throw new Error("Failed to load active storefront offer");
+      }
+      return res.json();
+    },
+    staleTime: 30 * 1000,
+  });
 
 export const shopCountsQueryOptions = () =>
   queryOptions({

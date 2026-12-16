@@ -10,6 +10,7 @@ import {
 import type { AdminProduct, ProductFilters } from "@/lib/data/admin-products";
 import type { AdminUser, UserFilters, UserStatusFilter } from "@/lib/data/admin-users";
 import type { AdminBlog, BlogFilters, BlogStatusFilter } from "@/lib/data/admin-blogs";
+import type { NewUserOfferDTO } from "@/lib/offer-utils";
 
 export interface AdminOrdersResponse {
   orders: AdminOrder[];
@@ -45,6 +46,10 @@ export interface AdminBlogsResponse {
   total: number;
   totalPages: number;
   page: number;
+}
+
+export interface AdminOfferResponse {
+  offer: NewUserOfferDTO;
 }
 
 export function normalizeOrderFilters(filters: OrderFilters = {}) {
@@ -127,6 +132,7 @@ export const adminKeys = {
   blogsRoot: () => ["admin", "blogs"] as const,
   blogs: (filters: BlogFilters = {}) =>
     ["admin", "blogs", normalizeBlogFilters(filters)] as const,
+  offer: () => ["admin", "offer"] as const,
   usersRoot: () => ["admin", "users"] as const,
   users: (filters: UserFilters = {}) =>
     ["admin", "users", normalizeUserFilters(filters)] as const,
@@ -241,3 +247,10 @@ export const adminBlogsQueryOptions = (filters: BlogFilters = {}) => {
     staleTime: 20 * 1000,
   });
 };
+
+export const adminOfferQueryOptions = () =>
+  queryOptions({
+    queryKey: adminKeys.offer(),
+    queryFn: () => fetchJson<AdminOfferResponse>("/api/admin/offers"),
+    staleTime: 20 * 1000,
+  });
